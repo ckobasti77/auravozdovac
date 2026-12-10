@@ -122,3 +122,82 @@ Rezidualni nitpicks (ispod praga, zabeleženo za buduće runde/Three.js verziju)
 - Kontrolni renderi (orto, boje po spratu): `docs/3d/renders/hitboxes-check/street.png` + `courtyard.png` — svih 8 spratnih traka, bez rupa, preklapanja i promašenih spratova; jedini prorezi su jezgro (bay 7) i nekomercijalni PR bayevi.
 - Izvoz: `public/sites/auravozdovac/models/aura-vozdovac.glb` (2.7 MB, Draco, Y-up, 3.582 čvora, bez kamera/svetla, 13 materijala, `unitId` extras) + nekompresovan backup `assets/blender/aura-vozdovac-raw.glb` (6.3 MB); scena sačuvana kao `assets/blender/aura_vozdovac_with_units.blend`.
 - Katalog: `src/data/aura-units.json` + `src/types/aura-units.ts` — 71 stan + 4 lokala; `meshName` 1:1 verifikovan u oba GLB-a (svi čvorovi pod tačnim `FLOOR_XX` roditeljem).
+
+## Round 06 (Claude) — 2026-12-10 → `aura_vozdovac_with_units.blend`, renderi `round-06-claude`
+
+Poređeno sa `ulica.jpg`, `stanovi-desktop-full.png`, `fasada-eksterijer-zamena.jpg`, `perspektiva.jpg`, `terasa2.jpg`, `dvoriste.jpg`, `gallery-aura-eksterijer.jpg`. Ocenu je dao autor izmena, bez nezavisnih sudija kao u rundama 1–5. Stanje pre runde: `assets/blender/aura_vozdovac_qwen_backup.blend`.
+
+**Uzroci nađeni u round-05 modelu**
+- `SM_PR_Walls` je bio pun blok ispred izloga (staklo zazidano); `SM_Back_L*` i `SM_Setback_L*` puni blokovi iza prozora (bez dubine).
+- `MAT_Glass_*` je imao IOR 1.0, dakle bez refleksije.
+- Jezgro modelovano na x 19.95–22.80, preko stanova A-107…A-507; spec i hitboxovi ga drže na x 17.10–19.95.
+- Krilo bez panela u prizemlju (S i W), stubići na ulici lebde 1.05 m, pregrade terasa paralelne sa fasadom.
+
+**Urađeno**
+- Prozori: niša, kutija za roletne, krila, donje fiksno polje, zavese, sobe dubine 1.0–1.4 m sa atlasom renderovanih enterijera. Osvetljeno 67 od 243 (27.6 %).
+- Prizemlje: izlozi na sva 4 lokala (L-01…L-04), ulični i dvorišni portal sa lobijem, prolaz ka garaži kroz krilo, rampa, tabla sa znakovima, kamene žardinjere i stepenice.
+- Fasada: travertin u pločama po traveju i spratu, fuga 14 mm, bevel 7 mm; jezgro kao uvučen antracit trakt; hrast u prozorskim poljima i lođama; downlight u svakoj lođi.
+- 6. i 7. sprat: konzole bez stubova, staklene nadstrešnice, ograde sa tankim profilom, pregrade upravno na fasadu.
+- Dvorište: svih 6 icosphere stabala obrisano. **Stabla su urađena u Blenderu** (3 ružičasta + 3 zelena, grane + slojevite krošnje od alpha-mask listova, dele mesh), pa nije potrebno raditi ih u Three.js. Živica, trave, klupe sa naslonom, svetlosni stubovi, stakleni paviljon, hrastova pergola nad rampom.
+
+**Korekcije posle probnih rendera**
+1. Travertin i hrast smireni, ograde manje zelene, zabat sklonjen iz ugaonih lođa, downlighti 7. sprata zamenjeni zidnim lampama.
+2. Listovi okrenuti ka posmatraču, duple lampe uz portal, proporcija table, višak kamena na terasi kod jezgra, letvice 6. sprata koje su virile van ugla.
+3. Posle provere na webu: neprovidni materijali jednostrani (uklanja pruge od senke), listovi sa istim normalama na obe strane.
+
+**Odstupanja od `aura-building-spec.json`** (po klijentovim slikama): prozori imaju parapet 0.65 m umesto stakla od poda; ploče travertina su krupne umesto 1.40×0.70; čelične pergole nemaju stubove; ploča 7. sprata uvučena 0.35 m od linije fasade.
+
+**Provera**
+- 75 hitboxova i `FLOOR_00..07` identični backup-u (roditelj, matrica, verteksi, `unitId`) u ponovo otvorenom `.blend` fajlu.
+- `node scripts/verify-aura-glb.mjs`: 75/75 `meshName`, pomeraj 0.000 mm, PASS.
+- Osa „Pogleda sa terase“ u geometriji: 0 od 71 zaklonjenih (ranije 37).
+- GLB: 2.23 MB (ranije 2.82), 226 mesh čvorova (ranije 3.574), 138.518 trouglova, 11 WebP tekstura ≤ 1024 px, Draco.
+- `/stanovi` u Chrome-u: hover na svih 75 jedinica, klik, fokus sprata, ogledni stan, mobilni prikaz, bez grešaka u konzoli.
+
+**Napomene**
+- Renderi su Cycles, AgX, 1920×1080. Ulična i dvorišna strana imaju posebno sunce; okolne zgrade su iz OSM bake-a i postoje samo u renderu.
+- Gabarit nije menjan: prava zgrada ima razlomljene volumene i isturene balkone na uglu.
+- Web: teren je na y ≈ 0, pa se trotoar, stepenice i donji deo rampe vide samo u Blenderu.
+- Web, popravljeno posle runde: u „Pogledu sa terase“ kamera stoji unutar bakarnog proxy-ja izabranog stana, pa je pogled bio obojen. Proxy-ji su sada sakriveni i ne hvataju miša dok je režim uključen (`AuraBuildingScene.tsx`). Stanovi u prozorskim travejima (6 po spratu, 1–5) gledaju kroz prozor, pa se vide okviri.
+- Web, postojalo i ranije: podrazumevano svetlo (zima 08:30) je vrlo tamno. U kadru „Dvorište“ susedna OSM zgrada zaklanja donje spratove.
+
+**Ponavljanje**
+```
+blender -b --factory-startup --python scripts/blender/aura_textures.py -- assets/blender/textures
+blender -b assets/blender/aura_vozdovac_qwen_backup.blend --python scripts/blender/aura_build_round06.py -- assets/blender/aura_vozdovac_with_units.blend
+blender -b assets/blender/aura_vozdovac_with_units.blend --python scripts/blender/aura_render_qa.py -- docs/3d/renders/round-06-claude
+blender -b assets/blender/aura_vozdovac_with_units.blend --python scripts/blender/aura_export_web.py -- public/sites/auravozdovac/models/aura-vozdovac.glb
+node scripts/verify-aura-glb.mjs
+```
+
+## Ogledni stan A-504 (Claude) — 2026-12-10 → `aura_showflat.blend`, renderi `showflat-claude`
+
+Poređeno sa `stan-dnevna-soba-aura.png` i `interior-1/2/3/4/9/11.jpg`. Ocenu je dao autor izmena. Stanje pre runde: `assets/blender/aura_showflat_qwen_backup.blend`. Rađeno headless Blenderom (CLI).
+
+**Uzroci nađeni u starom modelu**
+- „Polica“ preko prolaza je bila slavina `Kit_Faucet` razvučena na x −0.60…4.55. Probijala je istočni zid i širila bounding box, pa je viewer ceo stan postavljao 0.5 m u stranu od ose A-504.
+- Obloga kupatila je zazidavala vrata i prozor; tuš staklo je sečlo vrata; stočić na terasi je stajao na teleport tački.
+
+**Urađeno**
+- Ceo nameštaj, obloge i rasveta iznova; ljuska i raspored prostorija isti. Jastuci, jorgan i prekrivači su cloth simulacija. Klizna vrata ka terasi su otvorena.
+- Viewer nema environment mapu i ima slabo hemisferno svetlo, pa je svetlo lampi (bez sunca) ispečeno u 5 emissive atlasa na TEXCOORD_1. Osnovne boje i dalje reaguju na sunce iz viewera. Ogledalo je unapred renderovana slika odraza.
+- Stakla su jednostrani poligoni okrenuti napolje: ne zaklanjaju sunce u shadow mapi i ne vide se iznutra.
+
+**Ugovor sa `ShowFlatMode.tsx`** (`node scripts/verify-showflat-glb.mjs`: PASS): 5 `WALK_*` mreža, iste zone, pod na y = 0, bounding box x ±3.54, z −8.24…1.33.
+
+**Kod:** `AuraBuildingScene.tsx` — hitboxovi zgrade ne hvataju miša dok je ogledni stan aktivan (ranije je klik na pod otvarao panel stana). Omotač trake sa sobama više ne guta klikove na pod pored nje. `ShowFlatMode.tsx` — pri prelasku u sobu kamera se okreće ka `ROOM_LOOK_AT` tački te sobe; klik-za-hodanje zadržava pravac pogleda.
+
+**GLB:** 2.75 MB, 156.922 trougla, 104 draw calla, Draco + WebP.
+
+**Poznato**
+- Teleport „Spavaća soba“ je bio iznad kreveta (1.7, −6.5); pomeren je odmah iza vrata (1.7, −5.3) u `ShowFlatMode.tsx`.
+- Spavaća soba u planu nema prozor; ljuska nije menjana.
+
+**Ponavljanje**
+```
+blender -b --factory-startup --python scripts/blender/showflat_textures.py -- assets/blender/textures/showflat
+blender -b assets/blender/aura_showflat_qwen_backup.blend --python scripts/blender/showflat_build.py -- assets/blender/aura_showflat.blend
+blender -b assets/blender/aura_showflat.blend --python scripts/blender/showflat_render.py -- docs/3d/renders/showflat-claude
+blender -b assets/blender/aura_showflat.blend --python scripts/blender/showflat_export.py -- public/sites/auravozdovac/models/aura-showflat.glb
+node scripts/verify-showflat-glb.mjs
+```

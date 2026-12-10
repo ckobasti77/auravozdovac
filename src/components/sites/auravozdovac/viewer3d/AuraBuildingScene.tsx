@@ -42,7 +42,8 @@ import { Html, OrbitControls, useGLTF } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Locale } from "@/lib/aura/nav";
 import type { AuraUnit } from "@/types/aura-units";
-import type { SeasonPreset } from "@/lib/aura3d/sun";
+import { getAtmosphere, getSunState, type SeasonPreset } from "@/lib/aura3d/sun";
+import { createGlassEnv } from "@/lib/aura3d/glass-env";
 import { getAuraBuildingCenter, SHOWFLAT_UNIT_ID } from "@/lib/aura3d/site-config";
 import {
   getCameraPresets,
@@ -56,6 +57,13 @@ import TrosarinaContext from "./TrosarinaContext";
 import ShowFlatMode, { type ShowFlatApi, type ShowFlatRoom } from "./ShowFlatMode";
 
 const GLB_URL = "/sites/auravozdovac/models/aura-vozdovac.glb";
+
+/** Glass in the GLB (windows, storefronts, balustrades) — the only materials that get an env map. */
+const GLASS_MATERIAL = /^MAT_Glass_/;
+const GLASS_ENV_INTENSITY = 2.2;
+
+/** Raycast stand-in for unit markers that must ignore the pointer. */
+const NO_RAYCAST: THREE.Mesh["raycast"] = () => {};
 
 /** Visual state colors (Aura palette). */
 const COPPER = "#C8956C";
@@ -301,7 +309,10 @@ function BuildingContent({
         if (!v || !geo || !mat) return null;
         return (
           <mesh
-            visible={!showFlatActive}
+            // The terrace camera stands inside the selected unit's box: markers would tint
+            // the whole view and catch every drag as a hover/click, so they step aside.
+            visible={!showFlatActive && !terraceMode}
+            raycast={terraceMode || showFlatActive ? NO_RAYCAST : THREE.Mesh.prototype.raycast}
             key={u.id}
             geometry={geo}
             material={mat}
@@ -366,6 +377,34 @@ function BuildingContent({
       />
     </>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Glass reflections — a procedural sky on the building's glass only
+// ---------------------------------------------------------------------------
+
+function GlassReflections({ season, time }: { season: SeasonPreset; time: number }) {
+  const gltf = useGLTF(GLB_URL);
+  const gl = useThree((s) => s.gl);
+  const elevation = useMemo(() => getSunState(season, time).elevationDeg, [season, time]);
+
+  useEffect(() => {
+    const env = createGlassEnv(gl, getAtmosphere(elevation));
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (!GLASS_MATERIAL.test(mat.name)) return;
+      // Shadow maps are opaque: canopies and balustrades must not cast solid shadows.
+      mesh.castShadow = false;
+      mat.envMap = env.texture;
+      mat.envMapIntensity = GLASS_ENV_INTENSITY;
+      mat.needsUpdate = true;
+    });
+    return () => env.dispose();
+  }, [gl, gltf, elevation]);
+
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -584,11 +623,12 @@ export default function AuraBuildingScene(props: AuraBuildingSceneProps) {
             onEnterShowFlat={props.onEnterShowFlat}
             onShowFlatApi={handleShowFlatApi}
           />
+          <GlassReflections season={props.season} time={props.time} />
         </Suspense>
       </Canvas>
 
       {/* Hover tooltip */}
-      {hoveredUnit && (
+      {hoveredUnit && !terraceMode && (
         <div
           ref={tooltipRef}
           className="pointer-events-none absolute left-0 top-0 z-20 rounded-lg border border-[#C8956C]/40 bg-[#072d2c]/95 px-3.5 py-2.5 shadow-xl backdrop-blur-sm"
@@ -620,7 +660,7 @@ export default function AuraBuildingScene(props: AuraBuildingSceneProps) {
           <div className="pointer-events-none absolute left-1/2 top-4 z-50 -translate-x-1/2 rounded-full border border-white/15 bg-[#072d2c]/85 px-4 py-1.5 text-center text-[11px] tracking-wide text-[#faf6f0]/85 backdrop-blur-sm">
             {t.showFlat.hint}
           </div>
-          <div className="absolute inset-x-0 bottom-5 z-50 flex justify-center px-4">
+          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-50 flex justify-center px-4">
             <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-[#072d2c]/90 p-2 shadow-xl backdrop-blur-md">
               {(
                 ["living", "kitchen", "bedroom", "bathroom", "terrace"] as ShowFlatRoom[]

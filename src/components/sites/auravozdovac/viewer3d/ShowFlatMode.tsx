@@ -49,14 +49,24 @@ export type ShowFlatRoom = "living" | "kitchen" | "bedroom" | "bathroom" | "terr
 
 /**
  * Room teleport targets in showflat-local (x, z) — the centres of the WALK_*
- * floor zones baked into the GLB.
+ * floor zones baked into the GLB, except the bedroom (centre is the bed) and
+ * kitchen (pulled slightly toward the living room to frame the full island).
  */
 export const SHOWFLAT_ROOMS: Record<ShowFlatRoom, [number, number]> = {
   living: [0, -3],
-  kitchen: [-0.95, -3.6],
-  bedroom: [1.7, -6.5],
+  kitchen: [1.15, -1.35],
+  bedroom: [1.7, -5.3],
   bathroom: [-0.8, -6.5],
   terrace: [0, 0.6],
+};
+
+/** What the visitor faces on arrival: showflat-local (x, height above floor, z). */
+const ROOM_LOOK_AT: Record<ShowFlatRoom, [number, number, number]> = {
+  living: [1.8, 1.18, -1.1], // corner sofa, art and the terrace beyond
+  kitchen: [-1.2, 1.12, -3.9], // full waterfall island, stools, backsplash and ovens
+  bedroom: [1.6, 0.95, -7.9], // bed, headboard and both lamps
+  bathroom: [-1.6, 1.45, -5.6], // basin and the round LED mirror
+  terrace: [0, 1.4, 10], // the view over Voždovac
 };
 
 /** World anchor for the showflat: A-504's centre (x, z) and finished-floor Y. */
@@ -67,12 +77,30 @@ export interface ShowFlatAnchor {
 }
 
 export interface ShowFlatApi {
-  /** Smoothly glide the camera to a room's centre. */
+  /** Smoothly glide the camera to a room, turning it towards the room's best view. */
   teleportTo: (room: ShowFlatRoom) => void;
 }
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+/** Camera yaw / pitch that faces a room's look-at point from its teleport target. */
+function roomView(room: ShowFlatRoom): { yaw: number; pitch: number } {
+  const [x, z] = SHOWFLAT_ROOMS[room];
+  const [lx, ly, lz] = ROOM_LOOK_AT[room];
+  const dx = lx - x;
+  const dz = lz - z;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(ly - EYE_HEIGHT, Math.hypot(dx, dz)) };
+}
+
+interface Glide {
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+  t: number;
+  dur: number;
+  /** Set by room teleports only; click-to-walk keeps the visitor's own view direction. */
+  turn?: { fromYaw: number; deltaYaw: number; fromPitch: number; toPitch: number };
+}
 
 // ---------------------------------------------------------------------------
 // First-person rig — flight-in, drag-look, click-to-walk, WASD
@@ -98,7 +126,7 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
   const pos = useRef(terrace.clone());
   const keys = useRef<Set<string>>(new Set());
   const drag = useRef({ active: false, lastX: 0, lastY: 0, moved: 0 });
-  const glide = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number } | null>(null);
+  const glide = useRef<Glide | null>(null);
   const flight = useRef<{
     fromPos: THREE.Vector3;
     toPos: THREE.Vector3;
@@ -130,11 +158,17 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
     () => ({
       teleportTo(room: ShowFlatRoom) {
         flight.current = null;
+        const view = roomView(room);
+        const turn = view.yaw - yaw.current;
+        // Shortest way round, however often the visitor has spun.
+        const deltaYaw = Math.atan2(Math.sin(turn), Math.cos(turn));
         glide.current = {
           from: pos.current.clone(),
           to: roomWorld[room].clone(),
           t: 0,
-          dur: 0.9,
+          // Up to 0.7 s longer for a half turn, so the room never whips past.
+          dur: 0.9 + (0.7 * Math.abs(deltaYaw)) / Math.PI,
+          turn: { fromYaw: yaw.current, deltaYaw, fromPitch: pitch.current, toPitch: view.pitch },
         };
       },
     }),
@@ -247,7 +281,12 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
     const g = glide.current;
     if (g) {
       g.t = Math.min(1, g.t + delta / g.dur);
-      pos.current.lerpVectors(g.from, g.to, easeInOutCubic(g.t));
+      const e = easeInOutCubic(g.t);
+      pos.current.lerpVectors(g.from, g.to, e);
+      if (g.turn) {
+        yaw.current = g.turn.fromYaw + g.turn.deltaYaw * e;
+        pitch.current = THREE.MathUtils.lerp(g.turn.fromPitch, g.turn.toPitch, e);
+      }
       if (g.t >= 1) glide.current = null;
     } else {
       const fwd =
