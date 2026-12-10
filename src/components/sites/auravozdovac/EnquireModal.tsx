@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { dictionary } from "@/lib/aura/dictionary";
 import type { Locale } from "@/lib/aura/nav";
 
@@ -31,6 +31,16 @@ export function EnquireModal({ open, onClose, locale, apartment }: EnquireModalP
   const [status, setStatus] = useState<"idle" | "sending" | "success">("idle");
   const [error, setError] = useState("");
 
+  // Escape closes the panel (keyboard users / standard dialog behaviour).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   const inputClass =
     "w-full bg-white px-4 py-3 text-black border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7c7c50]";
 
@@ -46,7 +56,7 @@ export function EnquireModal({ open, onClose, locale, apartment }: EnquireModalP
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "enquire", ...fields, locale }),
+        body: JSON.stringify({ type: "enquire", ...fields, apartment: apartment ?? null, locale }),
       });
       if (!res.ok) throw new Error("request failed");
       setStatus("success");

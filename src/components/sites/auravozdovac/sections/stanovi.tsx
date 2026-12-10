@@ -139,6 +139,10 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
   const simRaf = useRef<number | null>(null);
 
   const drawerOpen = selectedId !== null;
+  const viewInsets = useMemo(
+    () => ({ left: panelOpen && !showFlatActive ? 340 : 0, right: drawerOpen && !showFlatActive ? 380 : 0 }),
+    [panelOpen, drawerOpen, showFlatActive],
+  );
   const selectedUnit = useMemo(
     () => UNITS.find((u) => u.id === selectedId) ?? null,
     [selectedId],
@@ -269,6 +273,8 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
     setEnquireOpen(true);
   }, []);
 
+  const handleEnquireClose = useCallback(() => setEnquireOpen(false), []);
+
   const handleSavePdf = useCallback((unit: AuraUnit) => setPdfUnit(unit), []);
 
   const toggleFavorite = useCallback((id: string) => {
@@ -337,7 +343,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
   const otherLocaleHref = locale === "en" ? "/stanovi" : "/en/apartments";
   const otherLang = locale === "en" ? "SR" : "EN";
   const floatBtn =
-    "w-10 h-10 flex items-center justify-center bg-[#072d2c] border border-white/20 rounded-md text-white shadow-lg hover:text-[#C8956C] hover:border-[#C8956C] transition";
+    "w-9 h-9 flex items-center justify-center bg-[#072d2c] border border-white/20 rounded-md text-white shadow-lg hover:text-[#C8956C] hover:border-[#C8956C] transition";
 
   const floorOptions: Array<{ value: number | null; label: string }> = [
     { value: null, label: t.floors.all },
@@ -379,6 +385,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
             showFlatActive={showFlatActive}
             onEnterShowFlat={handleEnterShowFlat}
             onExitShowFlat={handleExitShowFlat}
+            viewInsets={viewInsets}
           />
 
           {/* Floor focus rail — desktop: vertical, right of the sidebar */}
@@ -408,7 +415,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
 
           {/* Floor focus strip — mobile: horizontal chips on top */}
           {!terraceMode && !showFlatActive && (
-            <div className="absolute inset-x-0 top-2 z-30 flex justify-center gap-1 md:hidden">
+            <div className="absolute inset-x-0 top-[54px] z-30 flex justify-center gap-1 md:hidden">
               {floorOptions.map((opt) => (
                 <button
                   key={opt.label}
@@ -428,7 +435,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
           )}
 
           {/* Sidebar toggle — mobile (shown while the bottom sheet is closed) */}
-          {!sheetOpen && (
+          {!sheetOpen && !showFlatActive && (
             <button
               type="button"
               onClick={handlePanelOpen}
@@ -442,7 +449,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
           )}
 
           {/* Sidebar toggle — desktop (shown while the panel is collapsed) */}
-          {!panelOpen && (
+          {!panelOpen && !showFlatActive && (
             <button
               type="button"
               onClick={handlePanelOpen}
@@ -477,8 +484,8 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
             onToggleCompare={toggleCompare}
             availabilityColors={availabilityColors}
             onAvailabilityColorsChange={setAvailabilityColors}
-            sheetOpen={sheetOpen}
-            panelOpen={panelOpen}
+            sheetOpen={sheetOpen && !showFlatActive}
+            panelOpen={panelOpen && !showFlatActive}
             onClose={handlePanelClose}
           />
 
@@ -514,14 +521,16 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
             faza3={faza3}
             onFaza2Change={setFaza2}
             onFaza3Change={setFaza3}
+            panelOpen={panelOpen}
+            drawerOpen={drawerOpen}
           />
           )}
 
           {/* Home + language floats — shift left when the drawer is open */}
           <div
-            className={`fixed bottom-6 z-[80] hidden gap-3 transition-[right] duration-300 md:flex ${
-              drawerOpen ? "right-[404px]" : "right-6"
-            }`}
+            className={`fixed z-[80] hidden gap-2 transition-[right,bottom] duration-300 md:flex ${
+              showFlatActive ? "bottom-6" : "bottom-[5px]"
+            } ${drawerOpen ? "right-[392px]" : "right-3"}`}
           >
             <Link aria-label="Home" href={locale === "en" ? "/en" : "/"} className={floatBtn}>
               <svg
@@ -557,7 +566,7 @@ export function StanoviViewer({ locale }: { locale: Locale }) {
       {/* Drawer's enquire instance — prefilled with the selected unit */}
       <EnquireModal
         open={enquireOpen}
-        onClose={() => setEnquireOpen(false)}
+        onClose={handleEnquireClose}
         locale={locale}
         apartment={enquireUnit?.id}
       />

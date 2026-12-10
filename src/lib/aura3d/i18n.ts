@@ -105,10 +105,12 @@ const sr = {
     street: "Ulica",
     courtyard: "Dvorište",
     bird: "Ptičja perspektiva",
+    birdShort: "Ptičja",
   },
   phases: {
     faza2: "Faza 2",
     faza3: "Faza 3",
+    soon: "uskoro",
   },
   compare: {
     empty: "Dodajte jedinice poređenjem (⚖️) — maksimalno 3.",
@@ -248,10 +250,12 @@ const en: typeof sr = {
     street: "Street",
     courtyard: "Courtyard",
     bird: "Bird's-eye view",
+    birdShort: "Aerial",
   },
   phases: {
     faza2: "Phase 2",
     faza3: "Phase 3",
+    soon: "coming soon",
   },
   compare: {
     empty: "Add units to compare (⚖️) — up to 3.",

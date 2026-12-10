@@ -273,9 +273,9 @@ export function FilterSidebar({
             </div>
 
             {/* Sort + reset */}
-            <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#faf6f0]/50">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="w-full text-[10px] font-bold uppercase tracking-[0.2em] text-[#faf6f0]/50">
                   {t.filters.sort}
                 </span>
                 {(
@@ -303,7 +303,7 @@ export function FilterSidebar({
               <button
                 type="button"
                 onClick={onReset}
-                className="text-[10px] font-semibold uppercase tracking-wider text-[#faf6f0]/50 underline-offset-2 transition hover:text-[#C8956C] hover:underline"
+                className="ml-auto whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-[#faf6f0]/50 underline-offset-2 transition hover:text-[#C8956C] hover:underline"
               >
                 {t.filters.reset}
               </button>

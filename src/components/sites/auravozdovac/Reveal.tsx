@@ -30,13 +30,17 @@ export function Reveal({
   delay = 0,
 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(
-    () => typeof window === "undefined" || typeof IntersectionObserver === "undefined",
-  );
+  // Always start hidden: the server and the hydrating client must render the
+  // same classes (a window check here caused a hydration mismatch on "/").
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || shown) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const id = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(id);
+    }
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

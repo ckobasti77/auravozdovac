@@ -5,15 +5,18 @@
  *
  * - Loads public/sites/auravozdovac/models/aura-vozdovac.glb through drei's
  *   useGLTF (Draco + meshopt enabled by default; the GLB uses KHR_draco).
+ * - The static building is merged into one mesh per material at load
+ *   (lib/aura3d/merge-static.ts: 218 meshes → ~22 draw calls); shadows are
+ *   rendered on demand (lib/aura3d/shadows.ts), so a typical frame is ~35 draws.
  * - Every UNIT_F* / COMM_PR_* hitbox mesh is mapped to its aura-units.json
- *   record and replaced visually by a raycastable proxy box (the original
- *   shared MAT_Unit_Hitbox material is hidden once, the proxies carry the
- *   per-unit visual state):
- *     default            → subtly transparent copper
- *     availability colors→ available = warm emerald, reserved = amber, sold = dark grey
- *     hover / selected   → strong copper #C8956C glow (selected pulses)
- *     filtered out       → dimmed to near-invisible; matches glow on the building
- *     floor focus        → all units of that floor highlighted, others dimmed
+ *   record. Invisible proxy boxes (exact envelope) take hover / click; the
+ *   visual state lives in ONE merged overlay mesh with an RGBA colour per unit
+ *   (inflated past the travertine so it is never hidden by the cladding):
+ *     default             → no tint (the real facade is the hero)
+ *     availability colors → available = warm emerald, reserved = amber, sold = grey
+ *     floor focus         → that floor's units in copper, others untinted
+ *     filter matches      → copper tint on matching units
+ *   Hover / selection draw a brand-exact copper volume (+ outline when selected).
  * - CameraRig animates camera + OrbitControls target toward focus requests
  *   (unit / floor / preset / terrace / orbit). Unit focus preserves the user's
  *   current viewing azimuth — it never fights manual rotation. Any user
@@ -37,18 +40,23 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls, useGLTF } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Locale } from "@/lib/aura/nav";
 import type { AuraUnit } from "@/types/aura-units";
-import { getAtmosphere, getSunState, type SeasonPreset } from "@/lib/aura3d/sun";
-import { createGlassEnv } from "@/lib/aura3d/glass-env";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { SeasonPreset } from "@/lib/aura3d/sun";
+import { mergeStaticMeshes } from "@/lib/aura3d/merge-static";
+import { enableOnDemandShadows, markShadowsDirty } from "@/lib/aura3d/shadows";
+import { isUnderViewerUi, type ViewInsets } from "@/lib/aura3d/screen-safe";
 import { getAuraBuildingCenter, SHOWFLAT_UNIT_ID } from "@/lib/aura3d/site-config";
 import {
   getCameraPresets,
   getFloorFocusTarget,
   getTerraceCameraGoal,
+  framingScale,
+  TERRACE_PIVOT,
   type CameraPresetId,
 } from "@/lib/aura3d/camera";
 import { aura3dText, formatArea } from "@/lib/aura3d/i18n";
@@ -58,16 +66,55 @@ import ShowFlatMode, { type ShowFlatApi, type ShowFlatRoom } from "./ShowFlatMod
 
 const GLB_URL = "/sites/auravozdovac/models/aura-vozdovac.glb";
 
+/**
+ * @react-three/fiber 9.x (latest stable) still constructs a THREE.Clock, which
+ * three r183+ flags as deprecated on every Canvas mount. That one known,
+ * harmless third-party warning is dropped; every other three.js message is
+ * forwarded to the console unchanged (stack-trace objects included).
+ */
+if (typeof window !== "undefined" && !THREE.getConsoleFunction()) {
+  THREE.setConsoleFunction((type, message, ...params) => {
+    if (type === "warn" && typeof message === "string" && message.startsWith("THREE.Clock:")) return;
+    const first = params[0] as { isStackTrace?: boolean; getError?: (m: string) => Error } | undefined;
+    const out = type === "error" ? console.error : type === "warn" ? console.warn : console.log;
+    if (first?.isStackTrace && first.getError) out(first.getError(String(message)));
+    else out(message, ...params);
+  });
+}
+
 /** Glass in the GLB (windows, storefronts, balustrades) — the only materials that get an env map. */
 const GLASS_MATERIAL = /^MAT_Glass_/;
-const GLASS_ENV_INTENSITY = 2.2;
+const GLASS_ENV_INTENSITY = 1.6;
+
+/** ACES filmic exposure — balanced for the sky PMREM + ~3 sun intensity. */
+const TONE_EXPOSURE = 1.0;
+
+declare global {
+  interface Window {
+    /** Dev-only handle for browser QA (render stats, camera framing). */
+    __AURA3D__?: RootState;
+  }
+}
+
+/** Renderer setup; dev builds also expose the R3F root state for automated browser QA. */
+function handleCreated(state: RootState) {
+  // Per-material clipping planes cut the building open around the show flat.
+  state.gl.localClippingEnabled = true;
+  enableOnDemandShadows(state.gl);
+  if (process.env.NODE_ENV !== "production") window.__AURA3D__ = state;
+}
 
 /** Raycast stand-in for unit markers that must ignore the pointer. */
 const NO_RAYCAST: THREE.Mesh["raycast"] = () => {};
 
+const NO_INSETS: ViewInsets = { left: 0, right: 0 };
+
+/** Unit tint volumes: horizontal inflation past the cladding / vertical gap between floors (m). */
+const UNIT_INFLATE = 0.7;
+const UNIT_FLOOR_GAP = 0.18;
+
 /** Visual state colors (Aura palette). */
 const COPPER = "#C8956C";
-const DIM = "#5a6663";
 const STATUS_AVAILABLE = "#2fae7d";
 const STATUS_RESERVED = "#d9a13b";
 const STATUS_SOLD = "#4b4b52";
@@ -102,6 +149,85 @@ export interface AuraBuildingSceneProps {
   showFlatActive: boolean;
   onEnterShowFlat: () => void;
   onExitShowFlat: () => void;
+  /**
+   * Desktop overlay panels covering the canvas edges (px): the projection is
+   * shifted so the building stays centred in the part of the canvas the buyer
+   * actually sees. Ignored below 768 px (panels become sheets there).
+   */
+  viewInsets?: ViewInsets;
+}
+
+// Imperative three.js mutations live in plain functions: the React Compiler
+// lint forbids mutating memoised hook values inside the component body.
+
+interface OverlayBuffers {
+  color: THREE.BufferAttribute;
+  ranges: Map<string, [number, number]>;
+}
+
+interface OverlayState {
+  matchedIds: Set<string>;
+  filterActive: boolean;
+  floorFocus: number | null;
+  selectedId: string | null;
+  hoveredId: string | null;
+  availabilityColors: boolean;
+}
+
+/** Write each unit's RGBA tint into the merged overlay's vertex colours. */
+function paintOverlay(overlay: OverlayBuffers, units: AuraUnit[], st: OverlayState): void {
+  const arr = overlay.color.array as Float32Array;
+  const c = new THREE.Color();
+  for (const u of units) {
+    const range = overlay.ranges.get(u.id);
+    if (!range) continue;
+    const matched = st.matchedIds.has(u.id);
+    const isHighlighted = u.id === st.selectedId || u.id === st.hoveredId;
+    let color = COPPER;
+    let alpha = 0;
+    if (!matched || isHighlighted) {
+      alpha = 0;
+    } else if (st.floorFocus !== null && u.floor !== st.floorFocus) {
+      alpha = 0;
+    } else if (st.availabilityColors) {
+      color = u.status === "available" ? STATUS_AVAILABLE : u.status === "reserved" ? STATUS_RESERVED : STATUS_SOLD;
+      alpha = u.status === "sold" ? 0.42 : 0.55;
+    } else if (st.floorFocus !== null) {
+      alpha = 0.5;
+    } else if (st.filterActive) {
+      alpha = 0.38;
+    }
+    c.set(color);
+    const [start, count] = range;
+    for (let i = start; i < start + count; i++) {
+      arr[i * 4] = c.r;
+      arr[i * 4 + 1] = c.g;
+      arr[i * 4 + 2] = c.b;
+      arr[i * 4 + 3] = alpha;
+    }
+  }
+  overlay.color.needsUpdate = true;
+}
+
+function placeCamera(camera: THREE.Camera, controls: OrbitControlsImpl, pos: Vec3Tuple, target: Vec3Tuple): void {
+  camera.position.set(...pos);
+  controls.target.set(...target);
+  controls.update();
+}
+
+type Vec3Tuple = [number, number, number];
+
+function pulseHighlight(mat: THREE.MeshBasicMaterial, t: number): void {
+  mat.opacity = 0.52 + 0.1 * Math.sin(t * 3.2);
+}
+
+function syncGlassEnv(glass: THREE.MeshStandardMaterial[], env: THREE.Texture | null): void {
+  for (const mat of glass) {
+    if (mat.envMap === env) continue;
+    mat.envMap = env;
+    mat.envMapIntensity = GLASS_ENV_INTENSITY;
+    mat.needsUpdate = true;
+  }
 }
 
 interface UnitVisual {
@@ -112,6 +238,60 @@ interface UnitVisual {
 // ---------------------------------------------------------------------------
 // Scene content (inside Suspense — the GLB has loaded here)
 // ---------------------------------------------------------------------------
+
+/**
+ * The discrete "Ogledni stan · uđi" badge on A-504. It fades out whenever its
+ * projection would sit under the sidebar, floor rail, drawer or bottom bar.
+ */
+function ShowFlatBadge({
+  position,
+  label,
+  insets,
+  onEnter,
+}: {
+  position: THREE.Vector3;
+  label: string;
+  insets: ViewInsets;
+  onEnter: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const shown = useRef(true);
+  const p = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, size }) => {
+    const el = ref.current;
+    if (!el) return;
+    p.copy(position).project(camera);
+    const x = ((p.x + 1) / 2) * size.width;
+    const y = ((1 - p.y) / 2) * size.height;
+    // Keep the whole pill (≈ 170 × 30 px) clear of the UI, not just its centre.
+    const visible =
+      p.z < 1 &&
+      !isUnderViewerUi(x - 90, y, size.width, size.height, insets) &&
+      !isUnderViewerUi(x + 90, y + 16, size.width, size.height, insets);
+    if (visible !== shown.current) {
+      shown.current = visible;
+      setBadgeVisible(el, visible);
+    }
+  });
+  return (
+    <Html position={position} center zIndexRange={[20, 0]}>
+      <button
+        ref={ref}
+        type="button"
+        onClick={() => onEnter()}
+        className="whitespace-nowrap rounded-full border border-[#C8956C]/70 bg-[#072d2c]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8956C] shadow-lg backdrop-blur-sm transition hover:bg-[#C8956C] hover:text-[#072d2c]"
+      >
+        {label}
+      </button>
+    </Html>
+  );
+}
+
+function setBadgeVisible(el: HTMLElement, visible: boolean): void {
+  el.style.opacity = visible ? "1" : "0";
+  el.style.pointerEvents = visible ? "auto" : "none";
+  el.style.visibility = visible ? "visible" : "hidden";
+}
 
 function BuildingContent({
   locale,
@@ -130,11 +310,13 @@ function BuildingContent({
   onSelectUnit,
   onReady,
   onShowFlatApi,
+  viewInsets = NO_INSETS,
 }: Omit<AuraBuildingSceneProps, "season" | "time" | "faza2" | "faza3" | "onExitShowFlat"> & {
   onReady: () => void;
   onShowFlatApi: (api: ShowFlatApi) => void;
 }) {
   const gltf = useGLTF(GLB_URL);
+  const gl = useThree((st) => st.gl);
   const t = aura3dText(locale);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const buildingCenter = useMemo(() => {
@@ -169,7 +351,12 @@ function BuildingContent({
     if (!showFlatUnit) return null;
     const v = visuals.get(showFlatUnit.meshName);
     if (!v) return null;
-    return { x: v.center.x, z: v.center.z, floorY: v.center.y - v.size.y / 2 };
+    return {
+      x: v.center.x,
+      z: v.center.z,
+      floorY: v.center.y - v.size.y / 2,
+      facadeZ: v.center.z + v.size.z / 2 - 0.05,
+    };
   }, [showFlatUnit, visuals]);
   const showFlatBadgePos = useMemo(() => {
     if (!showFlatUnit) return null;
@@ -178,25 +365,8 @@ function BuildingContent({
     return new THREE.Vector3(v.center.x, v.center.y, v.center.z + v.size.z / 2 + 0.3);
   }, [showFlatUnit, visuals]);
 
-  // One material + one box geometry per unit (proxies replace the shared
-  // hitbox material visually; raycasting only ever tests the proxies).
-  const materials = useMemo(() => {
-    const m = new Map<string, THREE.MeshStandardMaterial>();
-    for (const u of units) {
-      m.set(
-        u.id,
-        new THREE.MeshStandardMaterial({
-          transparent: true,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          roughness: 0.45,
-          metalness: 0,
-        }),
-      );
-    }
-    return m;
-  }, [units]);
-
+  // One box geometry per unit for the invisible raycast proxies (exact
+  // envelope) and one inflated past the cladding for the hover/selection glow.
   const geometries = useMemo(() => {
     const g = new Map<string, THREE.BoxGeometry>();
     for (const u of units) {
@@ -206,92 +376,175 @@ function BuildingContent({
     }
     return g;
   }, [units, visuals]);
+  const glowEdges = useMemo(() => {
+    const g = new Map<string, THREE.EdgesGeometry>();
+    for (const u of units) {
+      const v = visuals.get(u.meshName);
+      if (!v) continue;
+      const box = new THREE.BoxGeometry(v.size.x + UNIT_INFLATE, v.size.y - UNIT_FLOOR_GAP, v.size.z + UNIT_INFLATE);
+      g.set(u.id, new THREE.EdgesGeometry(box));
+      box.dispose();
+    }
+    return g;
+  }, [units, visuals]);
+  const glowGeometries = useMemo(() => {
+    const g = new Map<string, THREE.BoxGeometry>();
+    for (const u of units) {
+      const v = visuals.get(u.meshName);
+      if (!v) continue;
+      g.set(u.id, new THREE.BoxGeometry(v.size.x + UNIT_INFLATE, v.size.y - UNIT_FLOOR_GAP, v.size.z + UNIT_INFLATE));
+    }
+    return g;
+  }, [units, visuals]);
+
+  // State overlay: every unit box merged into ONE mesh with an RGBA vertex
+  // colour per unit — availability colours, floor focus and filter matches
+  // cost a single draw call instead of 75 transparent ones.
+  const overlay = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const ranges = new Map<string, [number, number]>();
+    let offset = 0;
+    for (const u of units) {
+      const v = visuals.get(u.meshName);
+      if (!v) continue;
+      // The hitboxes trace the structural envelope; travertine, fascias and
+      // balustrades stand up to ~0.3 m proud of it, so the tint volume is
+      // inflated past the cladding (and trimmed vertically so floors read apart).
+      const box = new THREE.BoxGeometry(
+        v.size.x + UNIT_INFLATE,
+        v.size.y - UNIT_FLOOR_GAP,
+        v.size.z + UNIT_INFLATE,
+      ).toNonIndexed();
+      box.deleteAttribute("uv");
+      box.translate(v.center.x, v.center.y, v.center.z);
+      const n = box.attributes.position.count;
+      ranges.set(u.id, [offset, n]);
+      offset += n;
+      parts.push(box);
+    }
+    const geometry = mergeGeometries(parts, false) ?? new THREE.BufferGeometry();
+    parts.forEach((p) => p.dispose());
+    const color = new THREE.BufferAttribute(new Float32Array(offset * 4), 4);
+    color.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("color", color);
+    const material = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      fog: false,
+    });
+    return { geometry, material, color, ranges };
+  }, [units, visuals]);
+
+  // Hover / selection highlight — exact brand copper (unlit, not tone
+  // mapped), so the selection reads the same at 09:15 sun and at dusk.
+  const highlightMats = useMemo(
+    () => ({
+      hover: new THREE.MeshBasicMaterial({
+        color: COPPER,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+      }),
+      selected: new THREE.MeshBasicMaterial({
+        color: COPPER,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+      }),
+    }),
+    [],
+  );
 
   useEffect(
     () => () => {
-      materials.forEach((m) => m.dispose());
       geometries.forEach((g) => g.dispose());
+      glowGeometries.forEach((g) => g.dispose());
+      glowEdges.forEach((g) => g.dispose());
+      overlay.geometry.dispose();
+      overlay.material.dispose();
+      highlightMats.hover.dispose();
+      highlightMats.selected.dispose();
     },
-    [materials, geometries],
+    [geometries, glowGeometries, glowEdges, overlay, highlightMats],
   );
 
-  // Cast/receive shadows on the building; hide the original hitbox meshes so
-  // only the per-unit proxy boxes render (the proxies carry the visual state).
-  // Mutating through the traverse-local `mesh` keeps the React Compiler happy.
+  // One-time scene preparation: merge the static building into one mesh per
+  // material (218 → ~22 draw calls), shadows on everything but glass, glass
+  // without depth writes (thin transparent panes must not hide each other),
+  // and hide the original hitbox meshes (the raycast proxies replace them).
   useEffect(() => {
+    mergeStaticMeshes(gltf.scene, (m) => /^UNIT_|^COMM_/.test(m.name));
     gltf.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       if (o.name.startsWith("UNIT_") || o.name.startsWith("COMM_")) {
         mesh.visible = false;
+        return;
       }
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      const glass = GLASS_MATERIAL.test(mat.name);
+      mesh.castShadow = !glass;
+      mesh.receiveShadow = true;
+      if (glass) mat.depthWrite = false;
     });
-  }, [gltf]);
+    markShadowsDirty(gl);
+  }, [gltf, gl]);
 
-  // Apply the per-unit visual state.
+  // Show flat: cut the building open exactly where the furnished A-504 sits —
+  // a box of six outward-facing planes with clipIntersection, so only
+  // fragments inside ALL of them (inside the box) are discarded, shadows
+  // included. Everything around it (slabs, neighbouring loggias, the facade)
+  // stays, so the terrace view is the real building over Gostivarska.
+  const [showFlatBounds, setShowFlatBounds] = useState<THREE.Box3 | null>(null);
   useEffect(() => {
-    for (const u of units) {
-      const mat = materials.get(u.id);
-      if (!mat) continue;
-      const matched = matchedIds.has(u.id);
-      const isSelected = u.id === selectedId;
-      const isHovered = u.id === hoveredId;
-      let color = COPPER;
-      let opacity = 0.14;
-      let emissive = 0.05;
-
-      if (!matched) {
-        color = DIM;
-        opacity = 0.05;
-        emissive = 0;
-      } else if (isSelected || isHovered) {
-        color = COPPER;
-        opacity = 0.92;
-        emissive = isSelected ? 0.85 : 0.6;
-      } else if (floorFocus !== null) {
-        if (u.floor === floorFocus) {
-          color = COPPER;
-          opacity = 0.8;
-          emissive = 0.4;
-        } else {
-          color = DIM;
-          opacity = 0.07;
-          emissive = 0;
-        }
-      } else if (availabilityColors) {
-        if (u.status === "available") {
-          color = STATUS_AVAILABLE;
-          opacity = 0.75;
-          emissive = 0.3;
-        } else if (u.status === "reserved") {
-          color = STATUS_RESERVED;
-          opacity = 0.75;
-          emissive = 0.25;
-        } else {
-          color = STATUS_SOLD;
-          opacity = 0.6;
-          emissive = 0.05;
-        }
-      } else if (filterActive) {
-        color = COPPER;
-        opacity = 0.5;
-        emissive = 0.3;
-      }
-
-      mat.color.set(color);
-      mat.emissive.set(color);
-      mat.emissiveIntensity = emissive;
-      mat.opacity = opacity;
+    const mats = new Set<THREE.Material>();
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh && !Array.isArray(mesh.material)) mats.add(mesh.material);
+    });
+    let planes: THREE.Plane[] | null = null;
+    if (showFlatBounds) {
+      const b = showFlatBounds.clone().expandByScalar(0.04);
+      planes = [
+        new THREE.Plane(new THREE.Vector3(1, 0, 0), -b.max.x),
+        new THREE.Plane(new THREE.Vector3(-1, 0, 0), b.min.x),
+        new THREE.Plane(new THREE.Vector3(0, 1, 0), -b.max.y),
+        new THREE.Plane(new THREE.Vector3(0, -1, 0), b.min.y),
+        new THREE.Plane(new THREE.Vector3(0, 0, 1), -(b.max.z + 0.3)),
+        new THREE.Plane(new THREE.Vector3(0, 0, -1), b.min.z),
+      ];
     }
-  }, [units, matchedIds, filterActive, floorFocus, selectedId, hoveredId, availabilityColors, materials]);
+    mats.forEach((m) => {
+      m.clippingPlanes = planes;
+      m.clipIntersection = planes !== null;
+      m.clipShadows = planes !== null;
+      m.needsUpdate = true;
+    });
+    markShadowsDirty(gl);
+  }, [gltf, gl, showFlatBounds]);
+
+  // Apply the per-unit visual state to the overlay colours.
+  useEffect(() => {
+    paintOverlay(overlay, units, {
+      matchedIds,
+      filterActive,
+      floorFocus,
+      selectedId,
+      hoveredId,
+      availabilityColors,
+    });
+  }, [units, matchedIds, filterActive, floorFocus, selectedId, hoveredId, availabilityColors, overlay]);
 
   // Gentle pulse on the selected unit.
   useFrame(({ clock }) => {
-    if (!selectedId) return;
-    const mat = materials.get(selectedId);
-    if (mat) mat.emissiveIntensity = 0.75 + 0.2 * Math.sin(clock.elapsedTime * 3.2);
+    if (selectedId) pulseHighlight(highlightMats.selected, clock.elapsedTime);
   });
 
   useEffect(() => {
@@ -300,22 +553,60 @@ function BuildingContent({
 
   return (
     <>
-      <primitive object={gltf.scene} visible={!showFlatActive} />
+      {/* The building stays visible in the show flat — it is only cut open
+          inside the flat's bounds (see the clipping effect above). */}
+      <primitive object={gltf.scene} />
 
+      {/* Availability / floor / filter tint — one draw call for all units. */}
+      <mesh
+        geometry={overlay.geometry}
+        material={overlay.material}
+        visible={!showFlatActive && !terraceMode}
+        renderOrder={2}
+        raycast={NO_RAYCAST}
+      />
+
+      {/* Hover + selection highlight (never in terrace mode: the camera stands inside the unit). */}
+      {!showFlatActive && !terraceMode &&
+        [
+          { id: hoveredId !== selectedId ? hoveredId : null, mat: highlightMats.hover },
+          { id: selectedId, mat: highlightMats.selected },
+        ].map(({ id, mat }, i) => {
+          const unit = id ? units.find((u) => u.id === id) : null;
+          const v = unit ? visuals.get(unit.meshName) : undefined;
+          const geo = unit ? glowGeometries.get(unit.id) : undefined;
+          if (!v || !geo) return null;
+          return (
+            <mesh key={i} geometry={geo} material={mat} position={v.center} renderOrder={3} raycast={NO_RAYCAST} />
+          );
+        })}
+
+      {/* Crisp copper outline on the selected unit. */}
+      {!showFlatActive && !terraceMode && selectedId && (() => {
+        const unit = units.find((u) => u.id === selectedId);
+        const v = unit ? visuals.get(unit.meshName) : undefined;
+        const edges = unit ? glowEdges.get(unit.id) : undefined;
+        if (!v || !edges) return null;
+        return (
+          <lineSegments geometry={edges} position={v.center} renderOrder={4} raycast={NO_RAYCAST}>
+            <lineBasicMaterial color={COPPER} transparent opacity={0.95} toneMapped={false} />
+          </lineSegments>
+        );
+      })()}
+
+      {/* Invisible raycast proxies — hover / click targets for every unit. */}
       {units.map((u) => {
         const v = visuals.get(u.meshName);
         const geo = geometries.get(u.id);
-        const mat = materials.get(u.id);
-        if (!v || !geo || !mat) return null;
+        if (!v || !geo) return null;
         return (
           <mesh
-            // The terrace camera stands inside the selected unit's box: markers would tint
-            // the whole view and catch every drag as a hover/click, so they step aside.
-            visible={!showFlatActive && !terraceMode}
+            // The terrace camera stands inside the selected unit's box: proxies
+            // would catch every drag as a hover/click, so they step aside.
+            visible={false}
             raycast={terraceMode || showFlatActive ? NO_RAYCAST : THREE.Mesh.prototype.raycast}
             key={u.id}
             geometry={geo}
-            material={mat}
             position={v.center}
             onPointerOver={(e: ThreeEvent<PointerEvent>) => {
               e.stopPropagation();
@@ -334,22 +625,19 @@ function BuildingContent({
       })}
 
       {/* Discrete 3D badge on A-504 — the show-flat entrance. */}
-      {!showFlatActive && showFlatBadgePos && showFlatUnit && (
-        <Html position={showFlatBadgePos} center>
-          <button
-            type="button"
-            onClick={() => onEnterShowFlat()}
-            className="rounded-full border border-[#C8956C]/70 bg-[#072d2c]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8956C] shadow-lg backdrop-blur-sm transition hover:bg-[#C8956C] hover:text-[#072d2c]"
-          >
-            {t.showFlat.badge}
-          </button>
-        </Html>
+      {!showFlatActive && !terraceMode && showFlatBadgePos && showFlatUnit && (
+        <ShowFlatBadge
+          position={showFlatBadgePos}
+          label={t.showFlat.badge}
+          insets={viewInsets}
+          onEnter={onEnterShowFlat}
+        />
       )}
 
       {/* Show-flat interior — lazy GLB + first-person rig; mounted only on entry. */}
       {showFlatActive && showFlatAnchor && (
         <Suspense fallback={null}>
-          <ShowFlatMode anchor={showFlatAnchor} onApi={onShowFlatApi} />
+          <ShowFlatMode anchor={showFlatAnchor} onApi={onShowFlatApi} onBounds={setShowFlatBounds} />
         </Suspense>
       )}
 
@@ -360,12 +648,13 @@ function BuildingContent({
         enableDamping
         dampingFactor={0.08}
         target={[buildingCenter.x, buildingCenter.y, buildingCenter.z]}
-        minDistance={terraceMode ? 2 : 14}
-        maxDistance={terraceMode ? 42 : 260}
-        minPolarAngle={0.08}
-        maxPolarAngle={terraceMode ? Math.PI / 2 + 0.12 : Math.PI / 2 - 0.04}
+        minDistance={terraceMode ? TERRACE_PIVOT * 0.9 : 14}
+        maxDistance={terraceMode ? TERRACE_PIVOT * 1.1 : 260}
+        minPolarAngle={terraceMode ? Math.PI / 2 - 0.55 : 0.08}
+        maxPolarAngle={terraceMode ? Math.PI / 2 + 0.55 : Math.PI / 2 - 0.04}
         enablePan={!terraceMode}
-        rotateSpeed={terraceMode ? 0.55 : 0.85}
+        enableZoom={!terraceMode}
+        rotateSpeed={terraceMode ? 0.35 : 0.85}
         zoomSpeed={0.9}
       />
       <CameraRig
@@ -380,30 +669,50 @@ function BuildingContent({
 }
 
 // ---------------------------------------------------------------------------
-// Glass reflections — a procedural sky on the building's glass only
+// Glass reflections — the building's glass mirrors the live sky PMREM
 // ---------------------------------------------------------------------------
 
-function GlassReflections({ season, time }: { season: SeasonPreset; time: number }) {
+/**
+ * SunLighting publishes the sky as scene.environment. Glass needs it as its
+ * own envMap (envMapIntensity only scales material.envMap), so the handful of
+ * MAT_Glass_* materials are re-pointed whenever the sky is rebuilt.
+ */
+function GlassReflections() {
   const gltf = useGLTF(GLB_URL);
-  const gl = useThree((s) => s.gl);
-  const elevation = useMemo(() => getSunState(season, time).elevationDeg, [season, time]);
-
-  useEffect(() => {
-    const env = createGlassEnv(gl, getAtmosphere(elevation));
+  const glass = useMemo(() => {
+    const set = new Set<THREE.MeshStandardMaterial>();
     gltf.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      if (!GLASS_MATERIAL.test(mat.name)) return;
-      // Shadow maps are opaque: canopies and balustrades must not cast solid shadows.
-      mesh.castShadow = false;
-      mat.envMap = env.texture;
-      mat.envMapIntensity = GLASS_ENV_INTENSITY;
-      mat.needsUpdate = true;
+      if (GLASS_MATERIAL.test(mat.name)) set.add(mat);
     });
-    return () => env.dispose();
-  }, [gl, gltf, elevation]);
+    return [...set];
+  }, [gltf]);
 
+  useFrame(({ scene }) => syncGlassEnv(glass, scene.environment));
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// View inset — keeps the subject centred beside the sidebar / drawer
+// ---------------------------------------------------------------------------
+
+function ViewInset({ left, right }: { left: number; right: number }) {
+  const shift = useRef(0);
+  useFrame(({ camera, size }, delta) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    if (!cam.isPerspectiveCamera) return;
+    const want = size.width >= 768 ? (left - right) / 2 : 0;
+    shift.current += (want - shift.current) * (1 - Math.exp(-Math.min(delta, 0.1) * 7));
+    if (want === 0 && Math.abs(shift.current) < 0.5) {
+      shift.current = 0;
+      if (cam.view?.enabled) cam.clearViewOffset();
+      return;
+    }
+    cam.setViewOffset(size.width, size.height, -shift.current, 0, size.width, size.height);
+  });
   return null;
 }
 
@@ -435,8 +744,19 @@ function CameraRig({
   visuals: Map<string, UnitVisual>;
   showFlatActive: boolean;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const anim = useRef<CameraAnim | null>(null);
+
+  // First frame: frame the hero preset for the actual canvas aspect (phones
+  // need the camera further back than the desktop default).
+  const framed = useRef(false);
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (framed.current || !controls || size.width === 0) return;
+    framed.current = true;
+    const g = getCameraPresets(size.width / Math.max(1, size.height)).street;
+    placeCamera(camera, controls, g.pos, g.target);
+  }, [camera, controlsRef, size]);
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -452,7 +772,8 @@ function CameraRig({
         const unit = units.find((u) => u.id === focusRequest.id);
         const v = unit ? visuals.get(unit.meshName) : undefined;
         if (!unit || !v) return;
-        const dist = THREE.MathUtils.clamp(v.size.length() * 1.9, 16, 46);
+        // Far enough to read the unit with its floor and neighbours.
+        const dist = THREE.MathUtils.clamp(v.size.length() * 3.4, 38, 70) * framingScale(size.width / Math.max(1, size.height));
         // Preserve the user's current viewing azimuth; keep a slight elevation.
         const dir = curDir.clone();
         dir.y = Math.max(dir.y, dist * 0.25);
@@ -466,13 +787,14 @@ function CameraRig({
         const dir = curDir.clone();
         dir.y = Math.max(dir.y, 6);
         dir.normalize();
-        toPos = toTarget.clone().addScaledVector(dir, 52);
+        // Whole floor across the facade in frame.
+        toPos = toTarget.clone().addScaledVector(dir, 78 * framingScale(size.width / Math.max(1, size.height)));
         break;
       }
       case "preset":
       case "orbit": {
         const id: CameraPresetId = focusRequest.kind === "preset" ? focusRequest.preset : "street";
-        const g = getCameraPresets()[id];
+        const g = getCameraPresets(size.width / Math.max(1, size.height))[id];
         toPos = new THREE.Vector3(...g.pos);
         toTarget = new THREE.Vector3(...g.target);
         break;
@@ -495,7 +817,7 @@ function CameraRig({
       t: 0,
       dur: focusRequest.kind === "unit" ? 1.1 : 1.5,
     };
-  }, [focusRequest, camera, controlsRef, units, visuals]);
+  }, [focusRequest, camera, controlsRef, units, visuals, size]);
 
   useFrame((_, delta) => {
     if (showFlatActive) {
@@ -600,10 +922,25 @@ export default function AuraBuildingScene(props: AuraBuildingSceneProps) {
         shadows="percentage"
         dpr={[1, 1.75]}
         camera={{ position: presets.street.pos, fov: 42, near: 0.5, far: 4000 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        gl={{
+          antialias: true,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: TONE_EXPOSURE,
+        }}
+        onCreated={handleCreated}
       >
         <SunLighting season={props.season} time={props.time} />
-        <TrosarinaContext showFaza2={props.faza2} showFaza3={props.faza3} />
+        <ViewInset left={props.viewInsets?.left ?? 0} right={props.viewInsets?.right ?? 0} />
+        <TrosarinaContext
+          showFaza2={props.faza2}
+          showFaza3={props.faza3}
+          viewInsets={props.viewInsets}
+          phaseLabels={{
+            faza2: `${t.phases.faza2} — ${t.phases.soon}`,
+            faza3: `${t.phases.faza3} — ${t.phases.soon}`,
+          }}
+        />
         <Suspense fallback={null}>
           <BuildingContent
             units={units}
@@ -622,8 +959,9 @@ export default function AuraBuildingScene(props: AuraBuildingSceneProps) {
             showFlatActive={showFlatActive}
             onEnterShowFlat={props.onEnterShowFlat}
             onShowFlatApi={handleShowFlatApi}
+            viewInsets={props.viewInsets}
           />
-          <GlassReflections season={props.season} time={props.time} />
+          <GlassReflections />
         </Suspense>
       </Canvas>
 

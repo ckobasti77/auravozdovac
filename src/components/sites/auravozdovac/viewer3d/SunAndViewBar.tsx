@@ -22,6 +22,10 @@ interface SunAndViewBarProps {
   faza3: boolean;
   onFaza2Change: (visible: boolean) => void;
   onFaza3Change: (visible: boolean) => void;
+  /** Desktop sidebar open — the bar starts right of it. */
+  panelOpen?: boolean;
+  /** Unit drawer open — the bar ends left of it. */
+  drawerOpen?: boolean;
 }
 
 const SEASON_IDS: SeasonPreset[] = ["winter", "equinox", "summer"];
@@ -37,6 +41,8 @@ export function SunAndViewBar({
   faza3,
   onFaza2Change,
   onFaza3Change,
+  panelOpen = false,
+  drawerOpen = false,
 }: SunAndViewBarProps) {
   const t = aura3dText(locale);
 
@@ -47,8 +53,12 @@ export function SunAndViewBar({
   };
 
   return (
-    <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#072d2c]/90 px-3 py-2.5 backdrop-blur-md md:px-5">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div
+      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#072d2c]/90 px-3 py-2 backdrop-blur-md transition-[left,right] duration-300 md:py-[7px] md:pl-5 md:pr-[100px] ${
+        panelOpen ? "md:left-[340px]" : "md:left-0"
+      } ${drawerOpen ? "md:right-[380px]" : "md:right-0"}`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-5">
         {/* Time of day */}
         <div className="flex items-center gap-2">
           <span className="hidden text-[10px] font-bold uppercase tracking-[0.18em] text-[#faf6f0]/50 sm:inline">
@@ -92,18 +102,20 @@ export function SunAndViewBar({
         <div className="flex items-center gap-1" role="group" aria-label={t.presets.street}>
           {(
             [
-              { id: "street" as const, label: t.presets.street },
-              { id: "courtyard" as const, label: t.presets.courtyard },
-              { id: "bird" as const, label: t.presets.bird },
+              { id: "street" as const, label: t.presets.street, short: t.presets.street },
+              { id: "courtyard" as const, label: t.presets.courtyard, short: t.presets.courtyard },
+              { id: "bird" as const, label: t.presets.bird, short: t.presets.birdShort },
             ]
           ).map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => onPreset(p.id)}
+              aria-label={p.label}
               className="rounded-md border border-white/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#faf6f0]/70 transition hover:border-[#C8956C]/60 hover:text-[#C8956C]"
             >
-              {p.label}
+              <span className="sm:hidden">{p.short}</span>
+              <span className="hidden sm:inline">{p.label}</span>
             </button>
           ))}
         </div>

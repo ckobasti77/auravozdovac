@@ -45,12 +45,16 @@ export interface SeasonDef {
 
 export const SEASONS: SeasonDef[] = [
   { id: "winter", label: "Zima · 21. dec", month: 11, day: 21, utcOffsetHours: 1 },
-  { id: "equinox", label: "Prolleće · 21. mart", month: 2, day: 21, utcOffsetHours: 1 },
+  { id: "equinox", label: "Proleće · 21. mart", month: 2, day: 21, utcOffsetHours: 1 },
   { id: "summer", label: "Leto · 21. jun", month: 5, day: 21, utcOffsetHours: 2 },
 ];
 
-/** Default scene: a golden winter morning (el ≈ 9.8°) — long shadows, warm raking light. */
-export const SUN_DEFAULTS = { season: "winter" as SeasonPreset, time: 8.5 };
+/**
+ * Default scene: a clear spring morning, 21 March 09:15 (el ≈ 34.5°, az ≈ 132° SE).
+ * The sun rakes across the ENE street facade on Gostivarska at ~66°, so the
+ * travertine reads bright and warm while the loggias keep soft modelling shadows.
+ */
+export const SUN_DEFAULTS = { season: "equinox" as SeasonPreset, time: 9.25 };
 
 export function getSeasonDef(id: SeasonPreset): SeasonDef {
   return SEASONS.find((s) => s.id === id) ?? SEASONS[0];
@@ -140,6 +144,8 @@ export interface Atmosphere {
   fogNear: number;
   /** Fog far distance (world units). */
   fogFar: number;
+  /** scene.environmentIntensity — sky light filling the shadows (PMREM of the sky). */
+  envIntensity: number;
 }
 
 interface AtmosphereKeyframe extends Atmosphere {
@@ -147,20 +153,34 @@ interface AtmosphereKeyframe extends Atmosphere {
 }
 
 /**
- * Elevation-keyed palette: night → twilight → sunrise → golden morning → morning
- * → day → high sun. The el=8 keyframe is the golden look the default (winter
- * 08:30, el ≈ 9.8°) lands on. Interpolated piecewise-linearly by elevation.
+ * Elevation-keyed palette: night → twilight → sunrise → golden → morning → day →
+ * high sun. `sky` is the zenith, `fog` the horizon haze — the sky dome blends
+ * between the two and the fog uses the horizon colour, so the 500 m OSM model
+ * melts into the horizon instead of ending on a cut plate. Values are tuned for
+ * ACESFilmic tone mapping at exposure ≈ 1 with the sky PMREM as scene.environment.
+ * Interpolated piecewise-linearly by elevation.
  */
 const ATMOSPHERE_KEYS: AtmosphereKeyframe[] = [
-  { el: -8, sky: "#0b1020", fog: "#0e1424", sunColor: "#333344", sunIntensity: 0.0, hemiSky: "#141a2e", hemiGround: "#080a10", hemiIntensity: 0.18, fogNear: 200, fogFar: 650 },
-  { el: -2, sky: "#1a2340", fog: "#2a2a44", sunColor: "#66554a", sunIntensity: 0.1, hemiSky: "#2a3352", hemiGround: "#10121c", hemiIntensity: 0.28, fogNear: 200, fogFar: 700 },
-  { el: 2, sky: "#4a4468", fog: "#8a6a72", sunColor: "#ff8a4a", sunIntensity: 0.9, hemiSky: "#5a5478", hemiGround: "#2a2226", hemiIntensity: 0.42, fogNear: 200, fogFar: 750 },
-  { el: 8, sky: "#7a82a8", fog: "#d8b898", sunColor: "#ffb45e", sunIntensity: 1.7, hemiSky: "#8a92b8", hemiGround: "#4a4238", hemiIntensity: 0.55, fogNear: 200, fogFar: 800 },
-  { el: 16, sky: "#93aacf", fog: "#d6d8dc", sunColor: "#ffe4c0", sunIntensity: 2.3, hemiSky: "#a2b6d8", hemiGround: "#5a5648", hemiIntensity: 0.7, fogNear: 200, fogFar: 850 },
-  { el: 30, sky: "#a6c4ec", fog: "#dae2ea", sunColor: "#fff6e8", sunIntensity: 2.9, hemiSky: "#b6ccec", hemiGround: "#666254", hemiIntensity: 0.85, fogNear: 200, fogFar: 900 },
-  { el: 50, sky: "#a2c2ee", fog: "#dee6ee", sunColor: "#ffffff", sunIntensity: 3.2, hemiSky: "#bcd2f0", hemiGround: "#6e6a5c", hemiIntensity: 0.92, fogNear: 200, fogFar: 900 },
-  { el: 72, sky: "#9cbcee", fog: "#e2e8f0", sunColor: "#fffdf5", sunIntensity: 3.4, hemiSky: "#c2d8f2", hemiGround: "#726e60", hemiIntensity: 0.98, fogNear: 200, fogFar: 900 },
+  { el: -8, sky: "#0a1022", fog: "#1a2034", sunColor: "#333344", sunIntensity: 0.0, hemiSky: "#1a2238", hemiGround: "#0a0b10", hemiIntensity: 0.2, fogNear: 160, fogFar: 900, envIntensity: 0.12 },
+  { el: -2, sky: "#243055", fog: "#7a6474", sunColor: "#7a5c4c", sunIntensity: 0.15, hemiSky: "#34406a", hemiGround: "#16141c", hemiIntensity: 0.3, fogNear: 170, fogFar: 950, envIntensity: 0.25 },
+  { el: 2, sky: "#4f5c90", fog: "#e6a27c", sunColor: "#ff9a5a", sunIntensity: 1.6, hemiSky: "#6a6c98", hemiGround: "#3a2c28", hemiIntensity: 0.32, fogNear: 180, fogFar: 1000, envIntensity: 0.45 },
+  { el: 8, sky: "#6f87bb", fog: "#f2c9a0", sunColor: "#ffbc7c", sunIntensity: 2.4, hemiSky: "#93a6cc", hemiGround: "#5a4a3c", hemiIntensity: 0.3, fogNear: 190, fogFar: 1050, envIntensity: 0.6 },
+  { el: 16, sky: "#6f9bd2", fog: "#ecdcc8", sunColor: "#ffdcb0", sunIntensity: 2.8, hemiSky: "#a8bede", hemiGround: "#6a5e4c", hemiIntensity: 0.28, fogNear: 200, fogFar: 1100, envIntensity: 0.6 },
+  { el: 30, sky: "#6a9ad6", fog: "#e3e6e6", sunColor: "#fff0dc", sunIntensity: 3.1, hemiSky: "#b4c8e6", hemiGround: "#72684f", hemiIntensity: 0.26, fogNear: 200, fogFar: 1150, envIntensity: 0.62 },
+  { el: 50, sky: "#6296d6", fog: "#e2e8ee", sunColor: "#fff8ee", sunIntensity: 3.25, hemiSky: "#b8cdea", hemiGround: "#76705c", hemiIntensity: 0.24, fogNear: 200, fogFar: 1200, envIntensity: 0.64 },
+  { el: 72, sky: "#5a90d4", fog: "#e0e8f0", sunColor: "#fffcf6", sunIntensity: 3.35, hemiSky: "#bcd2ee", hemiGround: "#7a7462", hemiIntensity: 0.22, fogNear: 200, fogFar: 1200, envIntensity: 0.66 },
 ];
+
+/**
+ * Late-day warmth: after ~16:00 the light already travels through more air
+ * and reads warmer than at the same elevation in the morning. 0 → no shift,
+ * 1 → full golden-hour tint. Only applied below ~40° elevation.
+ */
+export function lateDayWarmth(time: number, elevationDeg: number): number {
+  const ramp = Math.min(1, Math.max(0, (time - 15.5) / 2));
+  const low = 1 - Math.min(1, Math.max(0, (elevationDeg - 20) / 28));
+  return ramp * low * (elevationDeg > -2 ? 1 : 0);
+}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -180,8 +200,11 @@ function lerpHex(a: string, b: string, t: number): string {
   return rgbToHex(lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t));
 }
 
-/** Interpolate the atmosphere palette for a sun elevation (degrees). */
-export function getAtmosphere(elevationDeg: number): Atmosphere {
+/**
+ * Interpolate the atmosphere palette for a sun elevation (degrees). `warmth`
+ * (0–1, see lateDayWarmth) blends the sun / horizon toward golden-hour tones.
+ */
+export function getAtmosphere(elevationDeg: number, warmth = 0): Atmosphere {
   const keys = ATMOSPHERE_KEYS;
   // Clamp to the keyframe range; the endpoints fall out as t=0 / t=1 interpolation.
   const el = Math.max(keys[0].el, Math.min(keys[keys.length - 1].el, elevationDeg));
@@ -191,16 +214,18 @@ export function getAtmosphere(elevationDeg: number): Atmosphere {
   const a = keys[i];
   const b = keys[i + 1];
   const t = (el - a.el) / (b.el - a.el);
+  const w = Math.max(0, Math.min(1, warmth));
   return {
-    sky: lerpHex(a.sky, b.sky, t),
-    fog: lerpHex(a.fog, b.fog, t),
-    sunColor: lerpHex(a.sunColor, b.sunColor, t),
+    sky: lerpHex(lerpHex(a.sky, b.sky, t), "#7e93c4", w * 0.35),
+    fog: lerpHex(lerpHex(a.fog, b.fog, t), "#f1c79a", w * 0.7),
+    sunColor: lerpHex(lerpHex(a.sunColor, b.sunColor, t), "#ffb877", w * 0.75),
     sunIntensity: lerp(a.sunIntensity, b.sunIntensity, t),
     hemiSky: lerpHex(a.hemiSky, b.hemiSky, t),
     hemiGround: lerpHex(a.hemiGround, b.hemiGround, t),
     hemiIntensity: lerp(a.hemiIntensity, b.hemiIntensity, t),
     fogNear: lerp(a.fogNear, b.fogNear, t),
     fogFar: lerp(a.fogFar, b.fogFar, t),
+    envIntensity: lerp(a.envIntensity, b.envIntensity, t),
   };
 }
 

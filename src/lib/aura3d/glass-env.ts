@@ -1,17 +1,17 @@
 /**
- * glass-env.ts — a small procedural sky used only as the reflection source of
- * the Aura building's glass (MAT_Glass_* in aura-vozdovac.glb).
+ * glass-env.ts — the procedural sky used as the viewer's image-based light.
  *
- * The viewer has no scene.environment on purpose: the sun and hemisphere lights
- * are tuned for the OSM context and the show flat. Glass without an environment
- * has nothing to mirror and renders as flat dark panes, so this builds a
- * gradient sky with soft clouds from the same atmosphere palette the scene
- * already uses and prefilters it into an env map. Nothing is downloaded.
+ * Builds a gradient sky (zenith → horizon haze → warm ground bounce) with soft
+ * clouds and a sun glow from the same atmosphere palette the sky dome and fog
+ * use, and prefilters it with PMREM. The result is assigned to
+ * scene.environment (sky light that fills shadows, so travertine and oak read
+ * as real materials instead of black voids) and to the MAT_Glass_* materials of
+ * aura-vozdovac.glb as their reflection source. Nothing is downloaded.
  */
 import * as THREE from "three";
 import type { Atmosphere } from "./sun";
 
-export interface GlassEnv {
+export interface SkyEnv {
   texture: THREE.Texture;
   dispose: () => void;
 }
@@ -32,25 +32,41 @@ function cloudCover(x: number, y: number, z: number): number {
   return smoothstep(0.1, 1.3, n);
 }
 
-export function createGlassEnv(renderer: THREE.WebGLRenderer, atmo: Atmosphere): GlassEnv {
+/**
+ * @param sunDir unit direction toward the sun in the SCENE frame (y up) —
+ *   adds the bright forward-scattering glow glass and lacquer pick up.
+ */
+export function createSkyEnv(
+  renderer: THREE.WebGLRenderer,
+  atmo: Atmosphere,
+  sunDir?: THREE.Vector3,
+): SkyEnv {
   const zenith = new THREE.Color(atmo.sky);
   const horizon = new THREE.Color(atmo.fog);
-  const ground = new THREE.Color(atmo.hemiGround);
-  const cloud = horizon.clone().lerp(new THREE.Color(0xffffff), 0.35);
+  // Ground bounce: warm paving / grass under the horizon haze.
+  const ground = new THREE.Color(atmo.hemiGround).lerp(horizon, 0.35);
+  const cloud = horizon.clone().lerp(new THREE.Color(0xffffff), 0.45);
+  const sunCol = new THREE.Color(atmo.sunColor);
+  const sun = sunDir && sunDir.y > -0.1 ? sunDir.clone().normalize() : null;
 
   const geometry = new THREE.SphereGeometry(10, 96, 64);
   const pos = geometry.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
+  const tmp = new THREE.Color();
+  const d = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) / 10;
-    const y = pos.getY(i) / 10;
-    const z = pos.getZ(i) / 10;
+    d.set(pos.getX(i), pos.getY(i), pos.getZ(i)).divideScalar(10);
+    const { x, y, z } = d;
     if (y >= 0) {
-      c.copy(horizon).lerp(zenith, smoothstep(0, 0.45, y));
-      c.lerp(cloud, 0.75 * cloudCover(x, y, z) * smoothstep(0.02, 0.2, y));
+      c.copy(horizon).lerp(zenith, Math.pow(smoothstep(0, 0.6, y), 0.8));
+      c.lerp(cloud, 0.6 * cloudCover(x, y, z) * smoothstep(0.03, 0.25, y));
+      if (sun) {
+        const mu = Math.max(0, d.dot(sun));
+        c.add(tmp.copy(sunCol).multiplyScalar(0.55 * Math.pow(mu, 10) + 2.5 * Math.pow(mu, 180)));
+      }
     } else {
-      c.copy(horizon).lerp(ground, smoothstep(0, 0.12, -y));
+      c.copy(horizon).lerp(ground, smoothstep(0, 0.18, -y));
     }
     c.toArray(colors, i * 3);
   }

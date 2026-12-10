@@ -23,11 +23,14 @@
  * Geometry is built once per dataset in useMemo and disposed on unmount. The
  * fetched JSON is cached at module level so remounts never refetch.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { Html } from "@react-three/drei";
-import { SITE_CONFIG, AURA_FOOTPRINT_RECT } from "@/lib/aura3d/site-config";
+import { useFrame, useThree } from "@react-three/fiber";
+import { markShadowsDirty } from "@/lib/aura3d/shadows";
+import { isUnderViewerUi, type ViewInsets } from "@/lib/aura3d/screen-safe";
+import { SITE_CONFIG, AURA_FOOTPRINT_RECT, AURA_COURTYARD_RECT, trueToScene } from "@/lib/aura3d/site-config";
 
 const RAD = Math.PI / 180;
 
@@ -152,6 +155,148 @@ function paintGeometry(geo: THREE.BufferGeometry, color: THREE.Color): void {
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 }
 
+/**
+ * Procedural facade rhythm for the OSM massing: storey bands every 3 m and a
+ * window grid along each wall, computed in the fragment shader from the world
+ * position (no textures, no extra draw calls). Anti-aliased with fwidth and
+ * faded out with distance, so the context gains real-world scale from the
+ * terrace and the street presets without turning into moiré from above.
+ */
+function addFacadeRhythm(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCtxPos;\nvarying vec3 vCtxN;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvCtxPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCtxN = normalize(mat3(modelMatrix) * objectNormal);",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vCtxPos;
+varying vec3 vCtxN;
+float ctxBand(float x, float a, float b) {
+  float w = fwidth(x);
+  return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x);
+}`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+{
+  vec3 cn = normalize(vCtxN);
+  float wall = 1.0 - smoothstep(0.35, 0.6, abs(cn.y));
+  vec3 ct = normalize(vec3(-cn.z, 0.0, cn.x) + 1e-5);
+  float fu = fract(dot(vCtxPos, ct) / 2.7);
+  float fv = fract(vCtxPos.y / 3.0);
+  float fade = 1.0 - smoothstep(170.0, 360.0, distance(vCtxPos, cameraPosition));
+  float win = ctxBand(fu, 0.2, 0.8) * ctxBand(fv, 0.3, 0.8) * step(0.9, vCtxPos.y) * wall * fade;
+  float slab = (1.0 - ctxBand(fv, 0.03, 0.97)) * wall * fade;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.36, 0.4, 0.45), win * 0.85);
+  diffuseColor.rgb *= 1.0 - 0.12 * slab;
+  roughnessFactor = mix(roughnessFactor, 0.22, win);
+}`,
+      );
+  };
+  mat.customProgramCacheKey = () => "aura-ctx-facade-v1";
+}
+
+/** Street classes that get kerb-side tree rows. */
+const STREET_TREE_HIGHWAYS = new Set(["residential", "tertiary", "secondary"]);
+/** Spacing of street trees along the kerb (m). */
+const STREET_TREE_SPACING = 14;
+/** Street trees only inside this radius (m) — beyond it the haze takes over. */
+const STREET_TREE_RADIUS = 340;
+const GRID = 24;
+/** Trees closer than this to the parcel cast shadows (≈ the sun's shadow-camera extent). */
+const TREE_SHADOW_RADIUS = 140;
+
+/**
+ * Point test against every OSM building footprint and street ribbon, through a
+ * uniform grid so thousands of candidate tree positions stay cheap.
+ */
+function buildObstacleIndex(data: ContextData): (x: number, z: number) => boolean {
+  const cells = new Map<string, { polys: Coord[][]; segs: Array<[number, number, number, number, number]> }>();
+  const cell = (cx: number, cz: number) => {
+    const k = `${cx},${cz}`;
+    let c = cells.get(k);
+    if (!c) {
+      c = { polys: [], segs: [] };
+      cells.set(k, c);
+    }
+    return c;
+  };
+  const cover = (x0: number, z0: number, x1: number, z1: number, fn: (c: ReturnType<typeof cell>) => void) => {
+    for (let cx = Math.floor(x0 / GRID); cx <= Math.floor(x1 / GRID); cx++) {
+      for (let cz = Math.floor(z0 / GRID); cz <= Math.floor(z1 / GRID); cz++) fn(cell(cx, cz));
+    }
+  };
+  for (const b of data.buildings) {
+    if (b.footprint.length < 3) continue;
+    const xs = b.footprint.map((c) => c[0]);
+    const zs = b.footprint.map((c) => c[1]);
+    cover(Math.min(...xs) - 1.5, Math.min(...zs) - 1.5, Math.max(...xs) + 1.5, Math.max(...zs) + 1.5, (c) => c.polys.push(b.footprint));
+  }
+  for (const s of data.streets) {
+    for (let i = 0; i < s.points.length - 1; i++) {
+      const [x0, z0] = s.points[i];
+      const [x1, z1] = s.points[i + 1];
+      const r = s.widthM / 2 + 1.2;
+      cover(Math.min(x0, x1) - r, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(z0, z1) + r, (c) =>
+        c.segs.push([x0, z0, x1, z1, r]),
+      );
+    }
+  }
+  return (x, z) => {
+    const c = cells.get(`${Math.floor(x / GRID)},${Math.floor(z / GRID)}`);
+    if (!c) return false;
+    for (const poly of c.polys) if (pointInPolygon(x, z, poly)) return true;
+    for (const [x0, z0, x1, z1, r] of c.segs) {
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / l2));
+      const ex = x0 + t * dx - x;
+      const ez = z0 + t * dz - z;
+      if (ex * ex + ez * ez < r * r) return true;
+    }
+    return false;
+  };
+}
+
+/**
+ * A soft deciduous street tree (~130 triangles): tapered trunk + three merged
+ * low-poly canopy lobes with smooth normals, coloured per vertex (bark /
+ * foliage); the per-instance colour then varies the foliage hue.
+ */
+function buildTreeGeometry(): THREE.BufferGeometry {
+  const trunk = new THREE.CylinderGeometry(0.13, 0.2, 2.6, 6, 1, true);
+  trunk.translate(0, 1.3, 0);
+  paintGeometry(trunk, new THREE.Color(0x4a3a2c));
+  const lobes: THREE.BufferGeometry[] = [
+    [0, 4.3, 0, 2.3],
+    [0.95, 3.7, 0.35, 1.6],
+    [-0.8, 3.85, -0.45, 1.7],
+  ].map(([x, y, z, r]) => {
+    const g = mergeVertices(new THREE.IcosahedronGeometry(r, r > 2 ? 1 : 0).deleteAttribute("uv").deleteAttribute("normal"));
+    g.scale(1, 0.86, 1);
+    g.computeVertexNormals();
+    g.translate(x, y, z);
+    const nonIdx = g.toNonIndexed();
+    g.dispose();
+    paintGeometry(nonIdx, new THREE.Color(0x5f8a45));
+    return nonIdx;
+  });
+  trunk.deleteAttribute("uv");
+  const trunkNonIdx = trunk.toNonIndexed();
+  trunk.dispose();
+  const merged = mergeGeometries([trunkNonIdx, ...lobes], false) ?? trunkNonIdx;
+  if (merged !== trunkNonIdx) trunkNonIdx.dispose();
+  lobes.forEach((g) => g.dispose());
+  return merged;
+}
+
 // ---------------------------------------------------------------------------
 // Scene assembly
 // ---------------------------------------------------------------------------
@@ -172,9 +317,10 @@ function buildContextScene(data: ContextData): BuiltContext {
   const F = AURA_FOOTPRINT_RECT;
 
   // --- ground disc ---
-  const groundGeo = new THREE.CircleGeometry(1000, 64);
+  // 1.2 km disc: well past the fog's far plane, so it dissolves into the horizon.
+  const groundGeo = new THREE.CircleGeometry(1200, 72);
   groundGeo.rotateX(-Math.PI / 2);
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x8a8f7a, roughness: 1, metalness: 0 });
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x9a9a84, roughness: 1, metalness: 0 });
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.receiveShadow = true;
   group.add(ground);
@@ -192,10 +338,11 @@ function buildContextScene(data: ContextData): BuiltContext {
     geo.rotateX(-Math.PI / 2); // (x, −z, h) → (x, h, z): footprint flat, height up
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const base = new THREE.Color().setHSL(35 / 360, 0.04 + randTint() * 0.12, 0.6 + randTint() * 0.12);
+    // Warm "architectural clay" massing — muted so the Aura facade stays the hero.
+    const base = new THREE.Color().setHSL((30 + randTint() * 10) / 360, 0.08 + randTint() * 0.08, 0.4 + randTint() * 0.08);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
-      const ao = 0.78 + 0.22 * (b.heightM > 0 ? pos.getY(i) / b.heightM : 1);
+      const ao = 0.72 + 0.28 * Math.sqrt(b.heightM > 0 ? THREE.MathUtils.clamp(pos.getY(i) / b.heightM, 0, 1) : 1);
       c.copy(base).multiplyScalar(ao);
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
@@ -208,6 +355,7 @@ function buildContextScene(data: ContextData): BuiltContext {
   buildingParts.forEach((g) => g.dispose());
   if (buildingGeo) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+    addFacadeRhythm(mat);
     const mesh = new THREE.Mesh(buildingGeo, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -269,7 +417,7 @@ function buildContextScene(data: ContextData): BuiltContext {
   const streetGeo = mergeGeometries(streetParts, false);
   streetParts.forEach((g) => g.dispose());
   if (streetGeo) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(streetGeo, mat);
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -291,7 +439,7 @@ function buildContextScene(data: ContextData): BuiltContext {
   const greenGeo = mergeGeometries(greenParts, false);
   greenParts.forEach((g) => g.dispose());
   if (greenGeo) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b7f4e, roughness: 1, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x768a55, roughness: 1, metalness: 0 });
     const mesh = new THREE.Mesh(greenGeo, mat);
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -315,86 +463,123 @@ function buildContextScene(data: ContextData): BuiltContext {
   const padGeo = new THREE.ShapeGeometry(padShape);
   padGeo.rotateX(-Math.PI / 2);
   padGeo.translate(0, 0.04, 0);
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x7d7460, roughness: 1, metalness: 0 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0xa59e8e, roughness: 1, metalness: 0 });
   const pad = new THREE.Mesh(padGeo, padMat);
   pad.receiveShadow = true;
   group.add(pad);
   disposables.push(padGeo, padMat);
 
-  // --- trees: one InstancedMesh, seeded placement inside green polygons ---
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.22, 1.1, 5);
-  trunkGeo.translate(0, 0.55, 0); // base y=0, top y=1.1
-  const canopyGeo = new THREE.ConeGeometry(1.05, 2.4, 6);
-  canopyGeo.translate(0, 2.1, 0); // base y=0.9 (overlaps trunk), apex y=3.3
-  paintGeometry(trunkGeo, new THREE.Color(0x5a4030));
-  paintGeometry(canopyGeo, new THREE.Color(0x4a7c3f));
-  const treeGeo = mergeGeometries([trunkGeo, canopyGeo], false);
-  trunkGeo.dispose();
-  canopyGeo.dispose();
+  // --- trees: one InstancedMesh (parks, forests and street rows) ---
+  // The Aura courtyard trees (incl. the pink blossom trees) live in the GLB
+  // itself, so nothing is planted on the parcel or in its courtyard here.
+  const treeGeo = buildTreeGeometry();
+  const randTree = mulberry32(0x7ee5e0);
+  // GLB-local test: footprint + rear courtyard, 3 m margin.
+  const inParcel = (x: number, z: number): boolean => {
+    const dx = x - ax;
+    const dz = z - az;
+    const lx = dx * cosT - dz * sinT;
+    const lz = dx * sinT + dz * cosT;
+    return (
+      lx >= Math.min(F.xMin, AURA_COURTYARD_RECT.xMin) - 3 &&
+      lx <= Math.max(F.xMax, AURA_COURTYARD_RECT.xMax) + 3 &&
+      lz >= Math.min(F.zMin, AURA_COURTYARD_RECT.zMin) - 3 &&
+      lz <= Math.max(F.zMax, AURA_COURTYARD_RECT.zMax) + 3
+    );
+  };
+  const placements: Array<{ x: number; z: number; scale: number; rot: number }> = [];
 
-  if (treeGeo) {
-    const randTree = mulberry32(0x7ee5e0);
-    const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    // Decide which world points sit on the Aura parcel (rotated footprint + 2 m).
-    const inParcel = (x: number, z: number): boolean => {
-      const dx = x - ax;
-      const dz = z - az;
-      const lx = dx * cosT - dz * sinT;
-      const lz = dx * sinT + dz * cosT;
-      return lx >= F.xMin - 2 && lx <= F.xMax + 2 && lz >= F.zMin - 2 && lz <= F.zMax + 2;
-    };
-    const placements: Array<{ x: number; z: number; scale: number; rot: number }> = [];
-    for (const g of data.greens) {
-      const isForest = g.kind === "forest";
-      const target = Math.min(isForest ? 700 : 150, Math.round(polygonArea(g.points) * (isForest ? 1 / 45 : 1 / 80)));
-      if (target <= 0) continue;
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minZ = Infinity;
-      let maxZ = -Infinity;
-      for (const [x, z] of g.points) {
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minZ = Math.min(minZ, z);
-        maxZ = Math.max(maxZ, z);
-      }
-      let placed = 0;
-      let attempts = 0;
-      const maxAttempts = target * 30 + 200;
-      while (placed < target && attempts < maxAttempts) {
-        attempts++;
-        const x = minX + randTree() * (maxX - minX);
-        const z = minZ + randTree() * (maxZ - minZ);
-        if (!pointInPolygon(x, z, g.points)) continue;
-        if (inParcel(x, z)) continue;
-        placements.push({ x, z, scale: 0.8 + randTree() * 0.5, rot: randTree() * Math.PI * 2 });
-        placed++;
+  // Parks and forests: seeded scatter inside the polygons.
+  for (const g of data.greens) {
+    const isForest = g.kind === "forest";
+    const target = Math.min(isForest ? 700 : 150, Math.round(polygonArea(g.points) * (isForest ? 1 / 45 : 1 / 80)));
+    if (target <= 0) continue;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const [x, z] of g.points) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    let placed = 0;
+    let attempts = 0;
+    const maxAttempts = target * 30 + 200;
+    while (placed < target && attempts < maxAttempts) {
+      attempts++;
+      const x = minX + randTree() * (maxX - minX);
+      const z = minZ + randTree() * (maxZ - minZ);
+      if (!pointInPolygon(x, z, g.points)) continue;
+      if (inParcel(x, z)) continue;
+      placements.push({ x, z, scale: 0.85 + randTree() * 0.55, rot: randTree() * Math.PI * 2 });
+      placed++;
+    }
+  }
+
+  // Street rows: both kerbs of residential / tertiary / secondary streets,
+  // every ~13 m, skipping anything that would stand in a building or a road.
+  const blocked = buildObstacleIndex(data);
+  for (const st of data.streets) {
+    if (!STREET_TREE_HIGHWAYS.has(st.highway) || st.points.length < 2) continue;
+    const off = st.widthM / 2 + 2.4;
+    for (let i = 0; i < st.points.length - 1; i++) {
+      const [x0, z0] = st.points[i];
+      const [x1, z1] = st.points[i + 1];
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len < 4) continue;
+      const tx = (x1 - x0) / len;
+      const tz = (z1 - z0) / len;
+      const steps = Math.floor(len / STREET_TREE_SPACING);
+      for (let k = 0; k <= steps; k++) {
+        const along = (k + 0.5) * (len / (steps + 1));
+        for (const side of [-1, 1]) {
+          const jitter = (randTree() - 0.5) * 2.5;
+          const x = x0 + tx * (along + jitter) - tz * off * side;
+          const z = z0 + tz * (along + jitter) + tx * off * side;
+          if (x * x + z * z > STREET_TREE_RADIUS * STREET_TREE_RADIUS) continue;
+          if (inParcel(x, z) || blocked(x, z)) continue;
+          placements.push({ x, z, scale: 0.75 + randTree() * 0.35, rot: randTree() * Math.PI * 2 });
+        }
       }
     }
-    const up = new THREE.Vector3(0, 1, 0);
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const p = new THREE.Vector3();
-    const s = new THREE.Vector3();
-    const col = new THREE.Color();
-    const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, Math.max(1, placements.length));
-    placements.forEach((pl, i) => {
+  }
+
+  // Two instanced batches: trees near the parcel cast shadows, the rest (deep
+  // in the haze) do not — the shadow pass only re-draws what can be seen.
+  const up = new THREE.Vector3(0, 1, 0);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const p = new THREE.Vector3();
+  const sc = new THREE.Vector3();
+  const col = new THREE.Color();
+  const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+  const near = placements.filter((pl) => Math.hypot(pl.x - ax, pl.z - az) < TREE_SHADOW_RADIUS);
+  const far = placements.filter((pl) => Math.hypot(pl.x - ax, pl.z - az) >= TREE_SHADOW_RADIUS);
+  for (const [batch, shadows] of [
+    [near, true],
+    [far, false],
+  ] as const) {
+    if (batch.length === 0) continue;
+    const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, batch.length);
+    batch.forEach((pl, i) => {
       p.set(pl.x, 0, pl.z);
       q.setFromAxisAngle(up, pl.rot);
-      s.set(pl.scale, pl.scale, pl.scale);
-      m.compose(p, q, s);
+      sc.set(pl.scale, pl.scale * (0.9 + randTree() * 0.25), pl.scale);
+      m.compose(p, q, sc);
       treeMesh.setMatrixAt(i, m);
-      col.setHSL((95 + randTree() * 45) / 360, 0.2 + randTree() * 0.2, 0.86 + randTree() * 0.14);
+      col.setHSL((78 + randTree() * 34) / 360, 0.28 + randTree() * 0.2, 0.82 + randTree() * 0.18);
       treeMesh.setColorAt(i, col);
     });
     treeMesh.instanceMatrix.needsUpdate = true;
     if (treeMesh.instanceColor) treeMesh.instanceColor.needsUpdate = true;
     treeMesh.computeBoundingSphere();
-    treeMesh.castShadow = true;
+    treeMesh.castShadow = shadows;
     treeMesh.receiveShadow = true;
     group.add(treeMesh);
-    disposables.push(treeGeo, treeMat);
   }
+  disposables.push(treeGeo, treeMat);
 
   return {
     group,
@@ -406,16 +591,78 @@ function buildContextScene(data: ContextData): BuiltContext {
 }
 
 // ---------------------------------------------------------------------------
+// Street label — hidden while the Aura building stands between it and the camera
+// ---------------------------------------------------------------------------
+
+/** Aura massing in the SCENE frame (main block + wing + parapet), for label occlusion. */
+const AURA_OCCLUDER = new THREE.Box3(
+  new THREE.Vector3(AURA_FOOTPRINT_RECT.xMin, 0, AURA_FOOTPRINT_RECT.zMin),
+  new THREE.Vector3(AURA_FOOTPRINT_RECT.xMax, 27, AURA_FOOTPRINT_RECT.zMax),
+);
+/** Labels further than this from the camera fade out (they would only clutter). */
+const LABEL_MAX_DISTANCE = 420;
+
+function StreetLabel({ name, pos, y, insets }: { name: string; pos: Coord; y: number; insets: ViewInsets }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef(true);
+  const scenePos = useMemo(() => {
+    const [sx, sz] = trueToScene(pos[0], pos[1]);
+    return new THREE.Vector3(sx, y, sz);
+  }, [pos, y]);
+  const ray = useMemo(() => new THREE.Ray(), []);
+  const hit = useMemo(() => new THREE.Vector3(), []);
+  const ndc = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(({ camera, size }) => {
+    const el = ref.current;
+    if (!el) return;
+    const dist = camera.position.distanceTo(scenePos);
+    ray.origin.copy(camera.position);
+    ray.direction.copy(scenePos).sub(camera.position).normalize();
+    const blocked = ray.intersectBox(AURA_OCCLUDER, hit) !== null && camera.position.distanceTo(hit) < dist;
+    ndc.copy(scenePos).project(camera);
+    const sx = ((ndc.x + 1) / 2) * size.width;
+    const sy = ((1 - ndc.y) / 2) * size.height;
+    const underUi =
+      ndc.z > 1 ||
+      isUnderViewerUi(sx - 50, sy, size.width, size.height, insets) ||
+      isUnderViewerUi(sx + 50, sy, size.width, size.height, insets);
+    const visible = !blocked && !underUi && dist < LABEL_MAX_DISTANCE;
+    if (visible !== shown.current) {
+      shown.current = visible;
+      el.style.opacity = visible ? "1" : "0";
+    }
+  });
+
+  return (
+    <Html center position={[pos[0], y, pos[1]]} zIndexRange={[10, 0]}>
+      <div
+        ref={ref}
+        className="pointer-events-none whitespace-nowrap rounded bg-[#072d2c]/60 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-[#faf6f0]/85 backdrop-blur-sm transition-opacity duration-300"
+      >
+        {name}
+      </div>
+    </Html>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 export default function TrosarinaContext({
   showFaza2 = true,
   showFaza3 = true,
+  phaseLabels,
+  viewInsets = { left: 0, right: 0 },
 }: {
   showFaza2?: boolean;
   showFaza3?: boolean;
-} ) {
+  /** Desktop panels covering the canvas edges — labels fade out under them. */
+  viewInsets?: ViewInsets;
+  /** Localised badge text per phase (falls back to SITE_CONFIG labels). */
+  phaseLabels?: Partial<Record<"faza2" | "faza3", string>>;
+}) {
   const [data, setData] = useState<ContextData | null>(null);
 
   useEffect(() => {
@@ -434,11 +681,13 @@ export default function TrosarinaContext({
 
   const built = useMemo(() => (data ? buildContextScene(data) : null), [data]);
 
+  const gl = useThree((st) => st.gl);
   useEffect(() => {
+    if (built) markShadowsDirty(gl);
     return () => {
       built?.dispose();
     };
-  }, [built]);
+  }, [built, gl]);
 
   // Phase volumes: built once, toggled via `visible` (never unmounted).
   const phaseGeoms = useMemo(
@@ -492,9 +741,9 @@ export default function TrosarinaContext({
               <group visible={show} position={[p.position[0], 0, p.position[1]]} rotation={[0, rotY, 0]}>
                 <mesh geometry={g.box} position={[0, p.size[1] / 2, 0]}>
                   <meshStandardMaterial
-                    color="#f3f1ea"
+                    color="#f6efe4"
                     transparent
-                    opacity={0.34}
+                    opacity={0.52}
                     roughness={0.28}
                     metalness={0}
                     depthWrite={false}
@@ -502,13 +751,13 @@ export default function TrosarinaContext({
                   />
                 </mesh>
                 <lineSegments geometry={g.edges} position={[0, p.size[1]/ 2, 0]}>
-                  <lineBasicMaterial color="#8a8578" transparent opacity={0.35} />
+                  <lineBasicMaterial color="#C8956C" transparent opacity={0.85} />
                 </lineSegments>
               </group>
               {show && (
                 <Html center position={[p.position[0], p.size[1] + 2.5, p.position[1]]}>
                   <div className="whitespace-nowrap rounded-full bg-white/75 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-neutral-700 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
-                    {p.label}
+                    {phaseLabels?.[p.id] ?? p.label}
                   </div>
                 </Html>
               )}
@@ -517,11 +766,7 @@ export default function TrosarinaContext({
         })}
 
         {streetLabels.map((l) => (
-          <Html key={l.name} center position={[l.pos[0], l.y, l.pos[1]]}>
-            <div className="whitespace-nowrap rounded bg-neutral-800/50 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-white/80 backdrop-blur-sm">
-              {l.name}
-            </div>
-          </Html>
+          <StreetLabel key={l.name} name={l.name} pos={l.pos} y={l.y} insets={viewInsets} />
         ))}
       </group>
     </group>

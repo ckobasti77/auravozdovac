@@ -9,14 +9,19 @@
  *   parent renders it solely after the buyer clicks the entry badge/button, so
  *   the initial /stanovi bundle never fetches the file.
  * - Placement is 1:1 with the real A-504 volume: the building GLB is mounted
- *   unrotated at the world origin (verified: gltf.scene.matrixWorld is the
- *   identity and the hitbox bounds are axis-aligned), so the showflat is placed
- *   in that same frame — its floor sits on A-504's finished floor level and its
- *   footprint is centred on the unit's hitbox. Its glazing / terrace therefore
- *   face the GLB's +Z — the street facade, real bearing ≈ 66° (ENE) toward
- *   Gostivarska — exactly like the real loggia, and the OSM context + sun,
- *   transformed into this frame (site-config.ts), render around it (the parent hides the building while this is
- *   active so nothing blocks the view).
+ *   unrotated at the world origin, so the showflat is placed in that same
+ *   frame — its floor sits on A-504's finished floor level, it is centred on
+ *   the unit across the facade and its terrace edge lands on the street-facade
+ *   line, where the real loggia is. Its glazing faces the GLB's +Z (Gostivarska,
+ *   real bearing ≈ 66° ENE). The parent keeps the building visible and clips
+ *   it only inside the flat's bounds (onBounds), so from the terrace the
+ *   neighbouring loggias, slabs, the street and the real sun are all there.
+ * - The scene is optimised once (identical materials deduplicated, static
+ *   meshes merged per material) and lit by its baked emissive lightmaps plus a
+ *   warm 2700 K fill; sun shadows come from the shell and furniture.
+ * - Entry flight: a curved path from the orbit camera to the front of the
+ *   loggia and onto the terrace, turning to face the living room — it never
+ *   passes through a wall.
  * - First-person controls: drag to look (eye height 1.65 m, natural 55° lens —
  *   not a wide 80°), click the WALK_* floor to glide there, WASD / arrow keys
  *   to walk, and a room-teleport API for the bottom bar.
@@ -33,6 +38,8 @@ import {
 import * as THREE from "three";
 import { PerspectiveCamera, useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
+import { mergeStaticMeshes } from "@/lib/aura3d/merge-static";
+import { markShadowsDirty } from "@/lib/aura3d/shadows";
 
 const SHOWFLAT_GLB = "/sites/auravozdovac/models/aura-showflat.glb";
 
@@ -57,7 +64,7 @@ export const SHOWFLAT_ROOMS: Record<ShowFlatRoom, [number, number]> = {
   kitchen: [1.15, -1.35],
   bedroom: [1.7, -5.3],
   bathroom: [-0.8, -6.5],
-  terrace: [0, 0.6],
+  terrace: [0, 0.3],
 };
 
 /** What the visitor faces on arrival: showflat-local (x, height above floor, z). */
@@ -66,14 +73,19 @@ const ROOM_LOOK_AT: Record<ShowFlatRoom, [number, number, number]> = {
   kitchen: [-1.2, 1.12, -3.9], // full waterfall island, stools, backsplash and ovens
   bedroom: [1.6, 0.95, -7.9], // bed, headboard and both lamps
   bathroom: [-1.6, 1.45, -5.6], // basin and the round LED mirror
-  terrace: [0, 1.4, 10], // the view over Voždovac
+  terrace: [0, -0.4, 10], // the view over Voždovac, railing + planter in the foreground
 };
 
-/** World anchor for the showflat: A-504's centre (x, z) and finished-floor Y. */
+/** Arrival: standing on the terrace, facing into the living room. */
+const ARRIVAL_LOOK_AT: [number, number, number] = [0.6, 1.25, -4];
+
+/** World anchor for the showflat: A-504's centre (x, z), finished-floor Y and street-facade line Z. */
 export interface ShowFlatAnchor {
   x: number;
   z: number;
   floorY: number;
+  /** World Z of the unit's outer (street) face — the loggia edge. */
+  facadeZ: number;
 }
 
 export interface ShowFlatApi {
@@ -88,6 +100,15 @@ const easeInOutCubic = (t: number) =>
 function roomView(room: ShowFlatRoom): { yaw: number; pitch: number } {
   const [x, z] = SHOWFLAT_ROOMS[room];
   const [lx, ly, lz] = ROOM_LOOK_AT[room];
+  const dx = lx - x;
+  const dz = lz - z;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(ly - EYE_HEIGHT, Math.hypot(dx, dz)) };
+}
+
+/** Yaw / pitch for the arrival pose on the terrace (facing the living room). */
+function arrivalView(): { yaw: number; pitch: number } {
+  const [x, z] = SHOWFLAT_ROOMS.terrace;
+  const [lx, ly, lz] = ARRIVAL_LOOK_AT;
   const dx = lx - x;
   const dz = lz - z;
   return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(ly - EYE_HEIGHT, Math.hypot(dx, dz)) };
@@ -128,8 +149,7 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
   const drag = useRef({ active: false, lastX: 0, lastY: 0, moved: 0 });
   const glide = useRef<Glide | null>(null);
   const flight = useRef<{
-    fromPos: THREE.Vector3;
-    toPos: THREE.Vector3;
+    path: THREE.CatmullRomCurve3;
     fromQ: THREE.Quaternion;
     toQ: THREE.Quaternion;
     t: number;
@@ -137,19 +157,24 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
   } | null>(null);
   const raycaster = useRef(new THREE.Raycaster());
 
-  // Opening flight: ease from wherever the orbit camera was onto the terrace.
+  // Opening flight: from wherever the orbit camera was, swing in front of the
+  // loggia and glide onto the terrace, turning to face the living room — the
+  // path never crosses the facade, it enters through the open loggia.
   useEffect(() => {
-    const toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0, "YXZ"));
+    const view = arrivalView();
+    const toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, "YXZ"));
+    const start = camera.position.clone();
+    const approach = terrace.clone().add(new THREE.Vector3(0, 1.2, 9));
+    const porch = terrace.clone().add(new THREE.Vector3(0, 0.25, 2.2));
     flight.current = {
-      fromPos: camera.position.clone(),
-      toPos: terrace.clone(),
+      path: new THREE.CatmullRomCurve3([start, approach, porch, terrace.clone()], false, "centripetal"),
       fromQ: camera.quaternion.clone(),
       toQ,
       t: 0,
-      dur: 1.8,
+      dur: 2.6,
     };
-    yaw.current = Math.PI;
-    pitch.current = 0;
+    yaw.current = view.yaw;
+    pitch.current = view.pitch;
     pos.current.copy(terrace);
   }, [camera, terrace]);
 
@@ -270,10 +295,11 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
   useFrame((_, delta) => {
     const f = flight.current;
     if (f) {
-      f.t = Math.min(1, f.t + delta / f.dur);
+      f.t = Math.min(1, f.t + Math.min(delta, 0.05) / f.dur);
       const e = easeInOutCubic(f.t);
-      camera.position.lerpVectors(f.fromPos, f.toPos, e);
-      camera.quaternion.slerpQuaternions(f.fromQ, f.toQ, e);
+      f.path.getPointAt(e, camera.position);
+      // Turn early (first 70 % of the path) so the last metres are a calm glide.
+      camera.quaternion.slerpQuaternions(f.fromQ, f.toQ, easeInOutCubic(Math.min(1, e / 0.7)));
       if (f.t >= 1) flight.current = null;
       return;
     }
@@ -325,9 +351,75 @@ const FirstPersonRig = forwardRef<ShowFlatApi, RigProps>(function FirstPersonRig
 interface ShowFlatModeProps {
   anchor: ShowFlatAnchor;
   onApi: (api: ShowFlatApi) => void;
+  /** World-space bounds of the placed flat (the building is clipped there), null on unmount. */
+  onBounds?: (box: THREE.Box3 | null) => void;
 }
 
-export default function ShowFlatMode({ anchor, onApi }: ShowFlatModeProps) {
+/** Shell / large-furniture groups that cast sun shadows inside the flat. */
+const SHADOW_CASTERS = /^(SM_Shell|SM_Shell_Exterior|SM_BuiltIn|SM_Loose|SM_Bath)$/;
+
+/** Stable signature of a material's look — identical-looking duplicates share one instance. */
+function materialSignature(m: THREE.Material): string {
+  const s = m as THREE.MeshPhysicalMaterial;
+  const tex = (t?: THREE.Texture | null) =>
+    t ? `${t.source.uuid}:${t.channel}:${t.repeat.x},${t.repeat.y}:${t.offset.x},${t.offset.y}:${t.rotation}` : "-";
+  return [
+    m.type,
+    s.color?.getHexString(),
+    s.emissive?.getHexString(),
+    s.emissiveIntensity,
+    s.roughness,
+    s.metalness,
+    s.transmission ?? 0,
+    s.ior ?? 0,
+    tex(s.map),
+    tex(s.normalMap),
+    s.normalScale ? `${s.normalScale.x},${s.normalScale.y}` : "",
+    tex(s.roughnessMap),
+    tex(s.metalnessMap),
+    tex(s.emissiveMap),
+    tex(s.aoMap),
+    tex(s.alphaMap),
+    m.transparent,
+    m.opacity,
+    m.alphaTest,
+    m.side,
+    m.depthWrite,
+    s.vertexColors,
+    s.flatShading,
+  ].join("|");
+}
+
+/**
+ * One-time optimisation of the cached show-flat scene: 82 exported materials
+ * collapse to their unique looks, then every static mesh is merged per
+ * material (the WALK_* floors stay separate — they are the click-to-walk
+ * raycast targets). ~140 → ~45 draw calls inside the flat.
+ */
+function prepareShowFlat(root: THREE.Object3D): void {
+  if (root.userData.auraShowFlatReady) return;
+  const canonical = new Map<string, THREE.Material>();
+  const topName = (o: THREE.Object3D) => {
+    let n: THREE.Object3D = o;
+    while (n.parent && n.parent !== root) n = n.parent;
+    return n.name;
+  };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const key = materialSignature(mesh.material);
+    const existing = canonical.get(key);
+    if (existing && existing !== mesh.material) mesh.material = existing;
+    else canonical.set(key, mesh.material);
+    const glass = mesh.material.transparent;
+    mesh.castShadow = !glass && SHADOW_CASTERS.test(topName(mesh));
+    mesh.receiveShadow = true;
+  });
+  mergeStaticMeshes(root, (m) => topName(m).startsWith("WALK_"));
+  root.userData.auraShowFlatReady = true;
+}
+
+export default function ShowFlatMode({ anchor, onApi, onBounds }: ShowFlatModeProps) {
   const gltf = useGLTF(SHOWFLAT_GLB);
   const rigRef = useRef<ShowFlatApi>(null);
   const camera = useThree((s) => s.camera);
@@ -341,13 +433,15 @@ export default function ShowFlatMode({ anchor, onApi }: ShowFlatModeProps) {
   }));
 
   // Placement + walkable meshes, computed once from the loaded scene graph.
-  const { offset, walkMeshes, eyeY, terrace, roomWorld } = useMemo(() => {
+  const { offset, walkMeshes, eyeY, terrace, roomWorld, worldBox } = useMemo(() => {
     gltf.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const center = box.getCenter(new THREE.Vector3());
-    // The showflat's walkable floor is its local y = 0 plane; put it on the
-    // unit's finished floor level and centre the footprint on the unit.
-    const off = new THREE.Vector3(anchor.x - center.x, anchor.floorY, anchor.z - center.z);
+    // The showflat's walkable floor is its local y = 0 plane: it sits on the
+    // unit's finished floor level, centred on the unit across the facade, and
+    // its terrace edge lands on the street-facade line — exactly where the real
+    // A-504 loggia is (the building is then clipped only inside these bounds).
+    const off = new THREE.Vector3(anchor.x - center.x, anchor.floorY, anchor.facadeZ - box.max.z);
     const walk: THREE.Object3D[] = [];
     gltf.scene.traverse((o) => {
       if (o.name && o.name.startsWith("WALK_") && (o as THREE.Mesh).isMesh) walk.push(o);
@@ -363,18 +457,22 @@ export default function ShowFlatMode({ anchor, onApi }: ShowFlatModeProps) {
       const [lx, lz] = SHOWFLAT_ROOMS[room];
       rooms[room] = new THREE.Vector3(lx + off.x, eye, lz + off.z);
     });
-    return { offset: off, walkMeshes: walk, eyeY: eye, terrace: terraceV, roomWorld: rooms };
+    const worldBox = box.clone().translate(off);
+    return { offset: off, walkMeshes: walk, eyeY: eye, terrace: terraceV, roomWorld: rooms, worldBox };
   }, [gltf, anchor]);
 
-  // Shadows on the interior; the showflat owns its own lighting response.
+  // Materials dedupe + per-material merge (once per cached scene).
+  const gl = useThree((st) => st.gl);
   useEffect(() => {
-    gltf.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-    });
-  }, [gltf]);
+    prepareShowFlat(gltf.scene);
+    markShadowsDirty(gl);
+  }, [gltf, gl]);
+
+  // Publish the flat's world bounds so the building can be cut open around it.
+  useEffect(() => {
+    onBounds?.(worldBox);
+    return () => onBounds?.(null);
+  }, [worldBox, onBounds]);
 
   const handleApi = useCallback(() => {
     if (rigRef.current) onApi(rigRef.current);
@@ -388,6 +486,13 @@ export default function ShowFlatMode({ anchor, onApi }: ShowFlatModeProps) {
     <>
       <group position={offset}>
         <primitive object={gltf.scene} />
+        {/* Warm 2700 K interior fill (no shadows): the evening-lamp warmth of the
+            Blender renders, so oak, brass and cream fabrics never sink into
+            cold grey corners. Living + kitchen, and a softer bedroom glow. */}
+        <pointLight position={[0.4, 2.45, -2.6]} color="#ffd3a3" intensity={5.5} distance={9} decay={2} />
+        <pointLight position={[-1.2, 2.45, -3.9]} color="#ffd9b0" intensity={3} distance={6} decay={2} />
+        <pointLight position={[1.75, 2.45, -6.6]} color="#ffc48c" intensity={2.6} distance={5} decay={2} />
+        <pointLight position={[-0.8, 2.3, -6.5]} color="#ffe2c4" intensity={2} distance={4} decay={2} />
       </group>
       <PerspectiveCamera
         makeDefault
