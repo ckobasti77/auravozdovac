@@ -1,0 +1,1873 @@
+{
+  "meta": {
+    "project": "Aura Voždovac — Prva faza (Trošarina, Voždovac, Beograd)",
+    "generated": "2026-12-10",
+    "source": "docs/3d/aura-building-spec.json + assets/blender/aura_vozdovac_final.blend",
+    "glb": "public/sites/auravozdovac/models/aura-vozdovac.glb",
+    "meshNameConvention": "UNIT_F{floor:02d}_{globalIndex:02d} — apartments, global index 1..71 in A-101..A-707 order (UNIT_F01_01 … UNIT_F07_71); COMM_PR_{01..04} for ground-floor commercial (L-01..L-04)",
+    "floorNodeConvention": "glTF nodes FLOOR_00..FLOOR_07 parent the hitboxes; floor isolation in Three.js = toggle visibility of the FLOOR_XX node",
+    "counts": {
+      "apartments": 71,
+      "commercial": 4,
+      "total": 75
+    },
+    "statusMix": {
+      "available": 44,
+      "reserved": 15,
+      "sold": 16
+    },
+    "notes": [
+      "terraceCameraPos/terraceCameraTarget are in Blender world coordinates (+Z up, metres); convert to the Three.js Y-up frame when using them.",
+      "terraceCamera* is null for commercial units (no terrace).",
+      "areaNeto = net interior area from the spec; areaTerrace = loggia (floors 1-5, depth 1.3 m) or terrace share (floors 6-7, S strip 1.6 m + N strip 2.5 m); areaTotal = areaNeto + areaTerrace.",
+      "priceEur is null = 'Na upit' (on request); rates are market estimates for Voždovac/Trošarina, not published developer prices.",
+      "hasFreeStorage follows the site text: gratis ostava uz kupovinu većih stanova (≥ 65 m²).",
+      "Edit the units array directly to reflect the client's availability table; meshName/floor/area are stable keys."
+    ]
+  },
+  "units": [
+    {
+      "id": "A-101",
+      "meshName": "UNIT_F01_01",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 1.0,
+      "areaNeto": 34.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 37.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 100500,
+      "hasFreeStorage": false,
+      "floorplanType": "studio-34",
+      "terraceCameraPos": [
+        1.43,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        1.43,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-102",
+      "meshName": "UNIT_F01_02",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        4.28,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        4.28,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-103",
+      "meshName": "UNIT_F01_03",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        7.12,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-104",
+      "meshName": "UNIT_F01_04",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        9.98,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-105",
+      "meshName": "UNIT_F01_05",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        12.82,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-106",
+      "meshName": "UNIT_F01_06",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": null,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        15.68,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-107",
+      "meshName": "UNIT_F01_07",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SE",
+      "status": "sold",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        21.38,
+        0.7,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -9.0,
+        4.9
+      ]
+    },
+    {
+      "id": "A-108",
+      "meshName": "UNIT_F01_08",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        24.23,
+        12.8,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        22.5,
+        4.9
+      ]
+    },
+    {
+      "id": "A-109",
+      "meshName": "UNIT_F01_09",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "reserved",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        27.07,
+        12.8,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        27.07,
+        22.5,
+        4.9
+      ]
+    },
+    {
+      "id": "A-110",
+      "meshName": "UNIT_F01_10",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "NE",
+      "status": "available",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        29.93,
+        12.8,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        29.93,
+        22.5,
+        4.9
+      ]
+    },
+    {
+      "id": "A-111",
+      "meshName": "UNIT_F01_11",
+      "type": "apartment",
+      "floor": 1,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "E",
+      "status": "reserved",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        32.78,
+        12.8,
+        5.55
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        22.5,
+        4.9
+      ]
+    },
+    {
+      "id": "A-201",
+      "meshName": "UNIT_F02_12",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 1.0,
+      "areaNeto": 34.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 37.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 100500,
+      "hasFreeStorage": false,
+      "floorplanType": "studio-34",
+      "terraceCameraPos": [
+        1.43,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        1.43,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-202",
+      "meshName": "UNIT_F02_13",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        4.28,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        4.28,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-203",
+      "meshName": "UNIT_F02_14",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        7.12,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-204",
+      "meshName": "UNIT_F02_15",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        9.98,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-205",
+      "meshName": "UNIT_F02_16",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        12.82,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-206",
+      "meshName": "UNIT_F02_17",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        15.68,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-207",
+      "meshName": "UNIT_F02_18",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SE",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        21.38,
+        0.7,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -9.0,
+        7.95
+      ]
+    },
+    {
+      "id": "A-208",
+      "meshName": "UNIT_F02_19",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "sold",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        24.23,
+        12.8,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        22.5,
+        7.95
+      ]
+    },
+    {
+      "id": "A-209",
+      "meshName": "UNIT_F02_20",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        27.07,
+        12.8,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        27.07,
+        22.5,
+        7.95
+      ]
+    },
+    {
+      "id": "A-210",
+      "meshName": "UNIT_F02_21",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "NE",
+      "status": "available",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        29.93,
+        12.8,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        29.93,
+        22.5,
+        7.95
+      ]
+    },
+    {
+      "id": "A-211",
+      "meshName": "UNIT_F02_22",
+      "type": "apartment",
+      "floor": 2,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "E",
+      "status": "available",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        32.78,
+        12.8,
+        8.6
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        22.5,
+        7.95
+      ]
+    },
+    {
+      "id": "A-301",
+      "meshName": "UNIT_F03_23",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 1.0,
+      "areaNeto": 34.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 37.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 100500,
+      "hasFreeStorage": false,
+      "floorplanType": "studio-34",
+      "terraceCameraPos": [
+        1.43,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        1.43,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-302",
+      "meshName": "UNIT_F03_24",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SW",
+      "status": "sold",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        4.28,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        4.28,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-303",
+      "meshName": "UNIT_F03_25",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        7.12,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-304",
+      "meshName": "UNIT_F03_26",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        9.98,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-305",
+      "meshName": "UNIT_F03_27",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        12.82,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-306",
+      "meshName": "UNIT_F03_28",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        15.68,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-307",
+      "meshName": "UNIT_F03_29",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SE",
+      "status": "reserved",
+      "priceEur": 153500,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        21.38,
+        0.7,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -9.0,
+        11.0
+      ]
+    },
+    {
+      "id": "A-308",
+      "meshName": "UNIT_F03_30",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": null,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        24.23,
+        12.8,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        22.5,
+        11.0
+      ]
+    },
+    {
+      "id": "A-309",
+      "meshName": "UNIT_F03_31",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 200500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        27.07,
+        12.8,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        27.07,
+        22.5,
+        11.0
+      ]
+    },
+    {
+      "id": "A-310",
+      "meshName": "UNIT_F03_32",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "NE",
+      "status": "sold",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        29.93,
+        12.8,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        29.93,
+        22.5,
+        11.0
+      ]
+    },
+    {
+      "id": "A-311",
+      "meshName": "UNIT_F03_33",
+      "type": "apartment",
+      "floor": 3,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "E",
+      "status": "reserved",
+      "priceEur": 253500,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        32.78,
+        12.8,
+        11.65
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        22.5,
+        11.0
+      ]
+    },
+    {
+      "id": "A-401",
+      "meshName": "UNIT_F04_34",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 1.0,
+      "areaNeto": 34.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 37.7,
+      "orientation": "SW",
+      "status": "available",
+      "priceEur": 107000,
+      "hasFreeStorage": false,
+      "floorplanType": "studio-34",
+      "terraceCameraPos": [
+        1.43,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        1.43,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-402",
+      "meshName": "UNIT_F04_35",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SW",
+      "status": "sold",
+      "priceEur": null,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        4.28,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        4.28,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-403",
+      "meshName": "UNIT_F04_36",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        7.12,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-404",
+      "meshName": "UNIT_F04_37",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        9.98,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-405",
+      "meshName": "UNIT_F04_38",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        12.82,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-406",
+      "meshName": "UNIT_F04_39",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "sold",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        15.68,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-407",
+      "meshName": "UNIT_F04_40",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SE",
+      "status": "sold",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        21.38,
+        0.7,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -9.0,
+        14.05
+      ]
+    },
+    {
+      "id": "A-408",
+      "meshName": "UNIT_F04_41",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "reserved",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        24.23,
+        12.8,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        22.5,
+        14.05
+      ]
+    },
+    {
+      "id": "A-409",
+      "meshName": "UNIT_F04_42",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "reserved",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        27.07,
+        12.8,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        27.07,
+        22.5,
+        14.05
+      ]
+    },
+    {
+      "id": "A-410",
+      "meshName": "UNIT_F04_43",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "NE",
+      "status": "reserved",
+      "priceEur": 271000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        29.93,
+        12.8,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        29.93,
+        22.5,
+        14.05
+      ]
+    },
+    {
+      "id": "A-411",
+      "meshName": "UNIT_F04_44",
+      "type": "apartment",
+      "floor": 4,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "E",
+      "status": "available",
+      "priceEur": null,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        32.78,
+        12.8,
+        14.7
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        22.5,
+        14.05
+      ]
+    },
+    {
+      "id": "A-501",
+      "meshName": "UNIT_F05_45",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 1.0,
+      "areaNeto": 34.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 37.7,
+      "orientation": "SW",
+      "status": "reserved",
+      "priceEur": 107000,
+      "hasFreeStorage": false,
+      "floorplanType": "studio-34",
+      "terraceCameraPos": [
+        1.43,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        1.43,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-502",
+      "meshName": "UNIT_F05_46",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SW",
+      "status": "sold",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        4.28,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        4.28,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-503",
+      "meshName": "UNIT_F05_47",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        7.12,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-504",
+      "meshName": "UNIT_F05_48",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": null,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        9.98,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-505",
+      "meshName": "UNIT_F05_49",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        12.82,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-506",
+      "meshName": "UNIT_F05_50",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        15.68,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-507",
+      "meshName": "UNIT_F05_51",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 2.0,
+      "areaNeto": 52.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 55.7,
+      "orientation": "SE",
+      "status": "available",
+      "priceEur": 164000,
+      "hasFreeStorage": false,
+      "floorplanType": "1bed-52",
+      "terraceCameraPos": [
+        21.38,
+        0.7,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -9.0,
+        17.1
+      ]
+    },
+    {
+      "id": "A-508",
+      "meshName": "UNIT_F05_52",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "sold",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        24.23,
+        12.8,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        22.5,
+        17.1
+      ]
+    },
+    {
+      "id": "A-509",
+      "meshName": "UNIT_F05_53",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 3.0,
+      "areaNeto": 68.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 71.7,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 214000,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-68",
+      "terraceCameraPos": [
+        27.07,
+        12.8,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        27.07,
+        22.5,
+        17.1
+      ]
+    },
+    {
+      "id": "A-510",
+      "meshName": "UNIT_F05_54",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "NE",
+      "status": "sold",
+      "priceEur": 271000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        29.93,
+        12.8,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        29.93,
+        22.5,
+        17.1
+      ]
+    },
+    {
+      "id": "A-511",
+      "meshName": "UNIT_F05_55",
+      "type": "apartment",
+      "floor": 5,
+      "rooms": 4.0,
+      "areaNeto": 86.0,
+      "areaTerrace": 3.7,
+      "areaTotal": 89.7,
+      "orientation": "E",
+      "status": "available",
+      "priceEur": 271000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-86",
+      "terraceCameraPos": [
+        32.78,
+        12.8,
+        17.75
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        22.5,
+        17.1
+      ]
+    },
+    {
+      "id": "A-601",
+      "meshName": "UNIT_F06_56",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 3.0,
+      "areaNeto": 85.0,
+      "areaTerrace": 23.4,
+      "areaTotal": 108.4,
+      "orientation": "NW",
+      "status": "available",
+      "priceEur": 280500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-85",
+      "terraceCameraPos": [
+        2.85,
+        12.2,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        2.85,
+        24.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-602",
+      "meshName": "UNIT_F06_57",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 2.0,
+      "areaNeto": 65.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 76.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 214500,
+      "hasFreeStorage": true,
+      "floorplanType": "1bed-65",
+      "terraceCameraPos": [
+        7.12,
+        0.8,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        7.12,
+        -11.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-603",
+      "meshName": "UNIT_F06_58",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 3.0,
+      "areaNeto": 85.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 96.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": null,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-85",
+      "terraceCameraPos": [
+        9.98,
+        0.8,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        9.98,
+        -11.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-604",
+      "meshName": "UNIT_F06_59",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 3.0,
+      "areaNeto": 85.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 96.7,
+      "orientation": "S",
+      "status": "reserved",
+      "priceEur": 280500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-85",
+      "terraceCameraPos": [
+        12.82,
+        0.8,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -11.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-605",
+      "meshName": "UNIT_F06_60",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 4.0,
+      "areaNeto": 107.5,
+      "areaTerrace": 11.7,
+      "areaTotal": 119.2,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 355000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-108",
+      "terraceCameraPos": [
+        15.68,
+        12.2,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        24.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-606",
+      "meshName": "UNIT_F06_61",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 2.0,
+      "areaNeto": 65.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 76.7,
+      "orientation": "SE",
+      "status": "sold",
+      "priceEur": 214500,
+      "hasFreeStorage": true,
+      "floorplanType": "1bed-65",
+      "terraceCameraPos": [
+        21.38,
+        0.8,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        21.38,
+        -11.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-607",
+      "meshName": "UNIT_F06_62",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 3.0,
+      "areaNeto": 85.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 96.7,
+      "orientation": "N",
+      "status": "sold",
+      "priceEur": 280500,
+      "hasFreeStorage": true,
+      "floorplanType": "2bed-85",
+      "terraceCameraPos": [
+        24.23,
+        12.2,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        24.23,
+        24.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-608",
+      "meshName": "UNIT_F06_63",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 4.0,
+      "areaNeto": 107.5,
+      "areaTerrace": 23.4,
+      "areaTotal": 130.9,
+      "orientation": "NE",
+      "status": "available",
+      "priceEur": 355000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-108",
+      "terraceCameraPos": [
+        28.5,
+        12.2,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        28.5,
+        24.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-609",
+      "meshName": "UNIT_F06_64",
+      "type": "apartment",
+      "floor": 6,
+      "rooms": 4.0,
+      "areaNeto": 107.5,
+      "areaTerrace": 11.7,
+      "areaTotal": 119.2,
+      "orientation": "E",
+      "status": "available",
+      "priceEur": 355000,
+      "hasFreeStorage": true,
+      "floorplanType": "3bed-108",
+      "terraceCameraPos": [
+        32.78,
+        0.8,
+        20.8
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        -11.0,
+        20.15
+      ]
+    },
+    {
+      "id": "A-701",
+      "meshName": "UNIT_F07_65",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 4.0,
+      "areaNeto": 129.0,
+      "areaTerrace": 23.4,
+      "areaTotal": 152.4,
+      "orientation": "W",
+      "status": "available",
+      "priceEur": 451500,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-129",
+      "terraceCameraPos": [
+        2.85,
+        0.8,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        2.85,
+        -11.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-702",
+      "meshName": "UNIT_F07_66",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 3.0,
+      "areaNeto": 102.0,
+      "areaTerrace": 23.4,
+      "areaTotal": 125.4,
+      "orientation": "SW",
+      "status": "sold",
+      "priceEur": 357000,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-102",
+      "terraceCameraPos": [
+        8.55,
+        0.8,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        8.55,
+        -11.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-703",
+      "meshName": "UNIT_F07_67",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 3.0,
+      "areaNeto": 102.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 113.7,
+      "orientation": "S",
+      "status": "available",
+      "priceEur": 357000,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-102",
+      "terraceCameraPos": [
+        12.82,
+        0.8,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        12.82,
+        -11.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-704",
+      "meshName": "UNIT_F07_68",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 4.0,
+      "areaNeto": 129.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 140.7,
+      "orientation": "NW",
+      "status": "available",
+      "priceEur": 451500,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-129",
+      "terraceCameraPos": [
+        15.68,
+        12.2,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        15.68,
+        24.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-705",
+      "meshName": "UNIT_F07_69",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 3.0,
+      "areaNeto": 102.0,
+      "areaTerrace": 23.4,
+      "areaTotal": 125.4,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 357000,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-102",
+      "terraceCameraPos": [
+        22.8,
+        12.2,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        22.8,
+        24.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-706",
+      "meshName": "UNIT_F07_70",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 4.0,
+      "areaNeto": 129.0,
+      "areaTerrace": 23.4,
+      "areaTotal": 152.4,
+      "orientation": "NE",
+      "status": "available",
+      "priceEur": null,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-129",
+      "terraceCameraPos": [
+        28.5,
+        12.2,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        28.5,
+        24.0,
+        23.25
+      ]
+    },
+    {
+      "id": "A-707",
+      "meshName": "UNIT_F07_71",
+      "type": "apartment",
+      "floor": 7,
+      "rooms": 4.0,
+      "areaNeto": 129.0,
+      "areaTerrace": 11.7,
+      "areaTotal": 140.7,
+      "orientation": "E",
+      "status": "sold",
+      "priceEur": 451500,
+      "hasFreeStorage": true,
+      "floorplanType": "penthouse-129",
+      "terraceCameraPos": [
+        32.78,
+        0.8,
+        23.9
+      ],
+      "terraceCameraTarget": [
+        32.78,
+        -11.0,
+        23.25
+      ]
+    },
+    {
+      "id": "L-01",
+      "meshName": "COMM_PR_01",
+      "type": "commercial",
+      "floor": 0,
+      "rooms": 0,
+      "areaNeto": 210.0,
+      "areaTerrace": 0.0,
+      "areaTotal": 210.0,
+      "orientation": "S",
+      "status": "sold",
+      "priceEur": null,
+      "hasFreeStorage": false,
+      "floorplanType": "commercial-210",
+      "terraceCameraPos": null,
+      "terraceCameraTarget": null
+    },
+    {
+      "id": "L-02",
+      "meshName": "COMM_PR_02",
+      "type": "commercial",
+      "floor": 0,
+      "rooms": 0,
+      "areaNeto": 95.0,
+      "areaTerrace": 0.0,
+      "areaTotal": 95.0,
+      "orientation": "SE",
+      "status": "reserved",
+      "priceEur": null,
+      "hasFreeStorage": false,
+      "floorplanType": "commercial-95",
+      "terraceCameraPos": null,
+      "terraceCameraTarget": null
+    },
+    {
+      "id": "L-03",
+      "meshName": "COMM_PR_03",
+      "type": "commercial",
+      "floor": 0,
+      "rooms": 0,
+      "areaNeto": 77.5,
+      "areaTerrace": 0.0,
+      "areaTotal": 77.5,
+      "orientation": "S",
+      "status": "sold",
+      "priceEur": null,
+      "hasFreeStorage": false,
+      "floorplanType": "commercial-78",
+      "terraceCameraPos": null,
+      "terraceCameraTarget": null
+    },
+    {
+      "id": "L-04",
+      "meshName": "COMM_PR_04",
+      "type": "commercial",
+      "floor": 0,
+      "rooms": 0,
+      "areaNeto": 607.0,
+      "areaTerrace": 0.0,
+      "areaTotal": 607.0,
+      "orientation": "N",
+      "status": "available",
+      "priceEur": 1578000,
+      "hasFreeStorage": false,
+      "floorplanType": "commercial-607",
+      "terraceCameraPos": null,
+      "terraceCameraTarget": null
+    }
+  ]
+}

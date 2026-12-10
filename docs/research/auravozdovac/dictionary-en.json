@@ -1,0 +1,287 @@
+{
+ "contact": "Contact",
+ "submit": "Submit",
+ "about": "About us",
+ "hero": {
+  "label": "Welcome to Aura",
+  "title": "ABOUT THE PROJECT",
+  "cta": "LEARN MORE",
+  "location": "VOZDOVAC · BELGRADE",
+  "description": "Some places feel familiar instantly. Aura is exactly that - a modern, thoughtfully designed project that blends naturally into the urban rhythm. Located in a quiet part of the city, yet well connected to all key everyday destinations, Aura offers apartments that are equally suitable for living and smart investment. Here you don’t have to choose between comfort and location - you get both.",
+  "description2": "Designed for people who know what they want: functional spaces, quality construction, and an environment with long-term potential."
+ },
+ "why": {
+  "title": "WHY AURA?",
+  "description": "Buying an apartment is more than square meters - it's a decision about a way of life. Aura offers thoughtfully designed apartments of various layouts, with a clear focus on functionality, natural light and long-term value. The project is built in phases, giving buyers security, transparency and the ability to choose at the right time.",
+  "stat1Label": "BUILDINGS",
+  "stat2Label": "RESIDENTIAL UNITS",
+  "stat3Label": "PARKING SPACES"
+ },
+ "cta": {
+  "label": "CONTACT US NOW",
+  "title": "SCHEDULE A MEETING"
+ },
+ "gallery": {
+  "title": "EXPERIENCE AURA THROUGH IMAGES",
+  "description": "Whether you're looking for your first home, a larger space for your family, or a secure investment, Aura is a project designed to meet the demands of modern urban living.",
+  "next": "Next image",
+  "prev": "Previous image",
+  "images": {
+   "exterior1": {
+    "label": "EXTERIOR",
+    "alt": "Building exterior"
+   },
+   "terrace1": {
+    "label": "TERRACE",
+    "alt": "Terrace"
+   },
+   "reception": {
+    "label": "RECEPTION",
+    "alt": "Reception area"
+   },
+   "entrance1": {
+    "label": "ENTRANCE",
+    "alt": "Building entrance"
+   },
+   "entrance2": {
+    "label": "ENTRANCE",
+    "alt": "Building entrance"
+   },
+   "bedroom1": {
+    "label": "BEDROOM",
+    "alt": "Bedroom"
+   },
+   "dining1": {
+    "label": "DINING ROOM",
+    "alt": "Dining room"
+   },
+   "dining2": {
+    "label": "DINING ROOM",
+    "alt": "Dining room"
+   },
+   "living": {
+    "label": "LIVING ROOM",
+    "alt": "Living room"
+   },
+   "bedroom2": {
+    "label": "BEDROOM",
+    "alt": "Bedroom"
+   },
+   "bathroom": {
+    "label": "BATHROOM",
+    "alt": "Bathroom"
+   },
+   "courtyard1": {
+    "label": "COURTYARD",
+    "alt": "View of the courtyard"
+   },
+   "garage": {
+    "label": "GARAGE",
+    "alt": "Garage"
+   },
+   "aerial": {
+    "label": "AERIAL VIEW",
+    "alt": "Aerial view of the building"
+   },
+   "terrace2": {
+    "label": "TERRACE",
+    "alt": "Terrace"
+   },
+   "exterior2": {
+    "label": "EXTERIOR",
+    "alt": "Building exterior"
+   },
+   "courtyard2": {
+    "label": "COURTYARD",
+    "alt": "Courtyard"
+   },
+   "courtyard3": {
+    "label": "COURTYARD",
+    "alt": "Courtyard"
+   }
+  }
+ },
+ "lokacija": {
+  "hero": {
+   "alt": "Aura location - new development in Trošarina, Voždovac"
+  },
+  "title": "TROŠARINA",
+  "description": "Trošarina is a part of the city that is constantly developing while retaining its authentic urban character. Once an important traffic hub of Belgrade, it is now recognized as a zone with exceptional residential potential. The proximity of the Stepa Stepanović settlement further enhances the quality of the location — well-maintained blocks, wide streets and planned infrastructure make this part of the city exceptionally convenient for everyday life.",
+  "map": {
+   "alt": "Aura Voždovac location map - Trošarina",
+   "showGoogle": "View on Google Maps",
+   "showImage": "View map"
+  },
+  "nearby": {
+   "title": "NEARBY",
+   "vrtic": "KINDERGARTEN",
+   "kafic": "CAFÉ",
+   "bolnica": "HOSPITAL",
+   "market": "SUPERMARKET",
+   "saobracajni": "FACULTY OF TRANSPORT",
+   "skola": "PRIMARY SCHOOL",
+   "suma": "BANJICA FOREST",
+   "visoka": "SCHOOL OF ELECTRICAL\nENGINEERING & COMPUTING",
+   "fon": "FACULTY OF ORGANIZATIONAL\nSCIENCES",
+   "fpn": "FACULTY OF POLITICAL\nSCIENCES"
+  },
+  "body1": "Everything you need is just a few minutes away. Lidl on Sava Mašković Street – about 400 m.",
+  "body2": "Nearby universities and a hospital add further value and security for a comfortable, carefree daily life. Well connected by road, yet sheltered enough from city noise, this is an opportunity that offers balance — peace when you need it and accessibility when you want speed. Aura is a project with a clear vision — long-term value, quality construction and a location that grows.",
+  "cards": {
+   "skole": "SCHOOLS & KINDERGARTENS",
+   "suma": "BANJICA FOREST",
+   "trzni": "SHOPPING CENTER"
+  }
+ },
+ "fazeVideo": {
+  "desktopSrc": "/video/aura-eng-desktop.mp4",
+  "mobileSrc": "/video/aura-eng-mob.mp4"
+ },
+ "faze": {
+  "soon": "Coming Soon",
+  "sectionTitle": "FIRST PHASE INCLUDES",
+  "sectionDescription": "The apartments in Aura are not designed as a fixed form, but as a framework for your lifestyle. Whether you work from home, build a family routine or seek peace after a dynamic day — the space easily adapts to your habits and plans.",
+  "faza1": {
+   "label": "FIRST PHASE"
+  },
+  "faza2": {
+   "label": "SECOND PHASE"
+  },
+  "faza3": {
+   "label": "THIRD PHASE"
+  }
+ },
+ "prvaFaza": {
+  "unitsLabel": "Residential\nUnits",
+  "gallery": {
+   "dnevna1": "Living room",
+   "trpezarija1": "Dining room",
+   "kupatilo": "Bathroom",
+   "spavaca1": "Bedroom",
+   "dnevni": "Living area",
+   "trpezarija2": "Dining room",
+   "spavaca2": "Bedroom"
+  }
+ },
+ "poslovni": {
+  "office": {
+   "imageAlt": "Commercial space at Aura - Trošarina, Voždovac",
+   "title": "Commercial Spaces",
+   "description": "The first phase includes 4 commercial spaces (from 77.5m² to 607m²). Currently available for sale is one commercial space — the largest at 607 m² — suitable for various activities. Whether you are buying to live or as an investment, you are choosing security and potential at the same time."
+  },
+  "ostava": {
+   "imageAlt": "Storage unit with apartments at Aura - Voždovac",
+   "title": "Storage Unit",
+   "description": "With the purchase of larger apartments, all buyers receive a complimentary storage unit. The extra space allows for practical and organised storage of seasonal items, sports equipment and anything you want to keep out of your apartment. A smart benefit that brings more comfort and long-term value to your new home."
+  },
+  "garaza": {
+   "imageAlt": "Garage and parking spaces at Aura - Voždovac",
+   "title": "GARAGE SPACES",
+   "description": "The project includes a three-level garage with a total of 103 parking spaces, 18 of which are equipped with EV chargers (on levels -1 and -2), meeting modern residential and commercial standards."
+  },
+  "punjaci": {
+   "imageAlt": "EV chargers in the Aura garage - Voždovac",
+   "title": "ELECTRIC CHARGERS",
+   "description": "Modern electric vehicle chargers are provided within the garage (on levels -1 and -2)."
+  }
+ },
+ "stanovi": {
+  "label": "Aura Voždovac",
+  "title": "APARTMENTS",
+  "description": "A detailed offer of apartments in Trošarina, Voždovac will be available soon. We are preparing an overview of layouts, sizes and prices.",
+  "cta": "Send an inquiry",
+  "imageAlt": "Apartments at Aura - new development in Trošarina, Voždovac"
+ },
+ "onama": {
+  "title": "ABOUT US",
+  "paragraph1": "Our story begins with a simple idea - that the space in which we live and work shouldn't just meet basic needs, but should enrich everyday life.",
+  "paragraph2": "So far we have built more than 15,000 square meters of residential space and proudly delivered the keys to over 160 apartments. Behind every apartment is dedication, planning and vision - creating homes that last and deliver more than expected.",
+  "stats": {
+   "years": {
+    "label1": "YEARS",
+    "label2": "IN BUSINESS"
+   },
+   "units": {
+    "label1": "NEW",
+    "label2": "APARTMENTS"
+   },
+   "sqm": {
+    "label1": "Built",
+    "label2": "SQUARE METERS"
+   }
+  },
+  "cta": "LEARN MORE",
+  "mobileImageAlt": "Onreman - developer of the Aura Voždovac project"
+ },
+ "enquireForm": {
+  "title": "REGISTER YOUR INTEREST",
+  "intro": "For more information about the Aura Voždovac project, please fill out the form.",
+  "noteWithApartment": "I am interested in the Aura Voždovac project ({apartment})",
+  "noteDefault": "I am interested in the Aura Voždovac project",
+  "placeholders": {
+   "firstName": "First name",
+   "lastName": "Last name",
+   "email": "Email address"
+  },
+  "consent": "I have read and understood the data protection notice.",
+  "submit": "REGISTER",
+  "submitting": "SENDING...",
+  "successMessage": "Your inquiry has been sent successfully.",
+  "close": "Close",
+  "errors": {
+   "consentRequired": "You must accept the data protection notice.",
+   "invalidPhone": "Please enter a valid phone number.",
+   "captchaRequired": "Please verify that you are not a robot.",
+   "generic": "Something went wrong."
+  }
+ },
+ "simpleContact": {
+  "placeholders": {
+   "firstName": "First name",
+   "lastName": "Last name",
+   "email": "Email",
+   "message": "Message"
+  },
+  "consent1": "I have read and understood the AURA VOŽDOVAC data protection notice.",
+  "consent2": "Marketing consent",
+  "submit": "SEND",
+  "submitting": "Sending...",
+  "messages": {
+   "phoneRequired": "Please enter your phone number.",
+   "consentRequired": "You must accept the terms.",
+   "captchaRequired": "Please verify that you are not a robot.",
+   "success": "Your message has been sent successfully!",
+   "genericError": "Something went wrong"
+  }
+ },
+ "footer": {
+  "links": {
+   "location": "Location",
+   "apartments": "Apartments",
+   "phases": "Phases",
+   "about": "About the Developer",
+   "contact": "Contact"
+  },
+  "hoursTitle": "OFFICE HOURS",
+  "hoursLine": "MONDAY–FRIDAY 08–16h",
+  "contactTitle": "CONTACT",
+  "address": "Gostivarska 32/21",
+  "addressCity": "11010 Voždovac, Belgrade",
+  "followTitle": "FOLLOW US",
+  "rights": "All rights reserved.",
+  "designedBy": "Designed & Developed by "
+ },
+ "registration": {
+  "heroTitleLine1": "LIFE IN THE",
+  "heroTitleLine2": "RHYTHM OF THE CITY",
+  "heroDescription": "Aura is a project with a clear vision – long-term value, quality construction and a location that grows. Whether you're buying to live or as an investment, you're choosing security and potential at the same time.",
+  "title": "REGISTER",
+  "subtitle": "Register your interest",
+  "description": "For more information about the AURA VOŽDOVAC project and our offer, please fill out the form."
+ },
+ "thankYou": {
+  "title": "Thank you!",
+  "description": "Your message has been sent successfully. Our team will get back to you shortly.",
+  "backHome": "Back to home"
+ }
+}

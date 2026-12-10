@@ -1,0 +1,2547 @@
+{
+  "meta": {
+    "name": "Aura Voždovac — Prva faza",
+    "location": "Trošarina, Voždovac, Beograd (Vojvode Stepe × Save Maškovića)",
+    "purpose": "Authoritative 3D-modeling blueprint. Blender scene must reproduce these dimensions exactly.",
+    "sources": [
+      "public/sites/auravozdovac/images/ulica.jpg",
+      "docs/design-references/stanovi-desktop-full.png",
+      "public/sites/auravozdovac/images/fasada-eksterijer-zamena.jpg",
+      "public/sites/auravozdovac/images/perspektiva.jpg",
+      "public/sites/auravozdovac/images/terasa2.jpg",
+      "public/sites/auravozdovac/images/dvoriste.jpg",
+      "public/sites/auravozdovac/images/dvoriste3.jpg",
+      "public/sites/auravozdovac/images/gallery-aura-eksterijer.jpg",
+      "public/sites/auravozdovac/images/mapa-lokacije-aura.png",
+      "docs/research/auravozdovac/dictionary-sr.json"
+    ],
+    "unitsTotal": 71,
+    "commercialTotal": 4,
+    "garage": {
+      "levels": 3,
+      "parkingSpaces": 103,
+      "evSpaces": 18,
+      "evLevels": [
+        -1,
+        -2
+      ]
+    }
+  },
+  "coordinateSystem": {
+    "up": "+Z",
+    "origin": "Main block SW corner at street-facade line, X=0,Y=0,Z=0 (PR finished floor).",
+    "X": "Along street facade, west→east. Main block 0→34.2; west wing −9.0→0.",
+    "Y": "0 = street facade line (faces S/SW toward Vojvode Stepe); +Y toward courtyard (N/NE). Main block 0→13.5; wing −6.0→13.5.",
+    "Z": "0.00 = PR finished floor. Street level = −1.20 (courtyard podium +1.20 above street).",
+    "note": "All orientations below use this frame: street facade = S, courtyard = N, main east end = E, wing outer face = W.",
+    "asBuilt": {
+      "blenderFile": "assets/blender/aura_vozdovac_v1.blend",
+      "orientation": "street facade normal -Y, courtyard +Y, +Z up; origin = main block SW corner at PR FFL; parapet top z=26.30",
+      "podiumDatum": "courtyard podium top built at z=0.0 flush with PR FFL; courtyard.podium.zTop=1.2 is measured from the street datum (-1.2)",
+      "qaCameras": ["CAM_Street_Front", "CAM_Courtyard_Front", "CAM_Corner_34", "CAM_Penthouse_Closeup"],
+      "qaRenders": "docs/3d/renders/round-01/"
+    }
+  },
+  "levels": {
+    "rule": "STRICT FLAT-SLAB RULE: every floor slab is an axis-aligned horizontal box. No slope, no taper, no rotation. Slab top = finished floor level (FFL) below. Verify each level with measure action=bounds before proceeding.",
+    "slabThicknessM": 0.25,
+    "slabs": [
+      {
+        "id": "S0-podium",
+        "zMin": -0.25,
+        "zMax": 0.0,
+        "note": "PR floor slab / garage roof / courtyard podium underside"
+      },
+      {
+        "id": "S1",
+        "zMin": 3.8,
+        "zMax": 4.0,
+        "note": "floor 1 FFL (PR head)"
+      },
+      {
+        "id": "S2",
+        "zMin": 6.8,
+        "zMax": 7.05,
+        "note": "floor 2 FFL"
+      },
+      {
+        "id": "S3",
+        "zMin": 9.85,
+        "zMax": 10.1,
+        "note": "floor 3 FFL"
+      },
+      {
+        "id": "S4",
+        "zMin": 12.9,
+        "zMax": 13.15,
+        "note": "floor 4 FFL"
+      },
+      {
+        "id": "S5",
+        "zMin": 16.0,
+        "zMax": 16.2,
+        "note": "floor 5 FFL"
+      },
+      {
+        "id": "S6",
+        "zMin": 19.0,
+        "zMax": 19.25,
+        "note": "floor 6 FFL (setback level starts)"
+      },
+      {
+        "id": "S7",
+        "zMin": 22.1,
+        "zMax": 22.35,
+        "note": "floor 7 FFL (top penthouse level)"
+      },
+      {
+        "id": "S-roof",
+        "zMin": 25.55,
+        "zMax": 25.8,
+        "note": "roof slab over setback penthouses"
+      },
+      {
+        "id": "parapet-roof",
+        "zMin": 25.8,
+        "zMax": 26.3,
+        "note": "roof parapet, anthracite metal cope"
+      }
+    ],
+    "levelBands": [
+      {
+        "level": "PR",
+        "zMin": 0.0,
+        "zMax": 4.0,
+        "heightM": 4.0
+      },
+      {
+        "level": "1",
+        "zMin": 4.0,
+        "zMax": 7.05,
+        "heightM": 3.05
+      },
+      {
+        "level": "2",
+        "zMin": 7.05,
+        "zMax": 10.1,
+        "heightM": 3.05
+      },
+      {
+        "level": "3",
+        "zMin": 10.1,
+        "zMax": 13.15,
+        "heightM": 3.05
+      },
+      {
+        "level": "4",
+        "zMin": 13.15,
+        "zMax": 16.2,
+        "heightM": 3.05
+      },
+      {
+        "level": "5",
+        "zMin": 16.2,
+        "zMax": 19.25,
+        "heightM": 3.05
+      },
+      {
+        "level": "6",
+        "zMin": 19.25,
+        "zMax": 22.35,
+        "heightM": 3.1,
+        "setback": true
+      },
+      {
+        "level": "7",
+        "zMin": 22.35,
+        "zMax": 25.55,
+        "heightM": 3.2,
+        "setback": true
+      }
+    ]
+  },
+  "massing": {
+    "mainBlock": {
+      "xMin": 0.0,
+      "xMax": 34.2,
+      "yMin": 0.0,
+      "yMax": 13.5,
+      "levels": "PR+7",
+      "facadeMaterial": "travertin",
+      "prMaterial": "anthracite"
+    },
+    "westWing": {
+      "xMin": -9.0,
+      "xMax": 0.0,
+      "yMin": -6.0,
+      "yMax": 13.5,
+      "levels": "PR+6 (roof at FFL 7 = 22.35, parapet to 22.85)",
+      "facadeMaterial": "anthracite",
+      "note": "Protrudes 6.0 m toward street (ulica.jpg left volume); north end facade flush with courtyard line (perspektiva.jpg right volume); punched windows 1.2×1.6 m, 2 columns × 6 rows; oak slat accent band on east junction corner (X=0, full height).",
+      "punchedWindows": {
+        "sizeM": [
+          1.2,
+          1.6
+        ],
+        "cols": 2,
+        "rows": 6
+      }
+    },
+    "setbacks": {
+      "floor6": {
+        "courtyardSetbackM": 2.5,
+        "streetSetbackM": 1.6
+      },
+      "floor7": {
+        "courtyardSetbackM": 2.5,
+        "streetSetbackM": 1.6
+      },
+      "note": "Floors 6–7 pulled back from both facade lines; terraces wrap N+S at FFL 19.25 and 22.35, bounded by glass balustrade at original facade lines."
+    },
+    "footprintNote": "L-shaped plan per mapa-lokacije-aura.png: main block along Vojvode Stepe + west leg returning toward street."
+  },
+  "facadeGrid": {
+    "streetAndCourtyard": {
+      "gridX": [
+        0.0,
+        2.85,
+        5.7,
+        8.55,
+        11.4,
+        14.25,
+        17.1,
+        19.95,
+        22.8,
+        25.65,
+        28.5,
+        31.35,
+        34.2
+      ],
+      "bayModuleM": 2.85,
+      "bays": 12,
+      "coreBays": [
+        7
+      ],
+      "patternStreet": "odd bays = window bay (type A), even bays = recessed loggia (type B); bay 7 = core, blind travertin with 0.4 m slit window",
+      "patternCourtyard": "phase-shifted: even bays = type A, odd bays = type B (offset loggias, fasada-eksterijer-zamena.jpg)",
+      "typeA": {
+        "glazingM": [
+          2.2,
+          2.4
+        ],
+        "sillM": 0.0,
+        "frame": "anthracite aluminium",
+        "shutterBox": "anthracite, internal"
+      },
+      "typeB": {
+        "recessDepthM": 1.3,
+        "balustrade": "glass 1.1 m + slim anthracite top rail",
+        "slatScreen": "oak vertical slats on west jamb, 0.05×0.07 m @0.10",
+        "soffit": "travertin"
+      },
+      "oakAccentBandsM": [
+        {
+          "x": 0.0,
+          "width": 0.45,
+          "height": "PR–5"
+        },
+        {
+          "x": 34.2,
+          "width": 0.45,
+          "height": "PR–5"
+        }
+      ],
+      "groundFloor": {
+        "recessM": 0.25,
+        "material": "anthracite",
+        "glazingModuleM": 2.85
+      }
+    },
+    "eastFacade": {
+      "gridY": [
+        0.0,
+        4.5,
+        9.0,
+        13.5
+      ],
+      "material": "travertin",
+      "punchedWindows": {
+        "sizeM": [
+          1.2,
+          1.6
+        ],
+        "perBay": 1
+      }
+    },
+    "wingFacades": {
+      "north": {
+        "y": 13.5,
+        "x": [
+          -9.0,
+          0.0
+        ],
+        "material": "anthracite",
+        "note": "continuous facade plane with courtyard via slat band at X=0"
+      },
+      "street": {
+        "y": -6.0,
+        "x": [
+          -9.0,
+          0.0
+        ],
+        "material": "anthracite",
+        "punchedWindows": {
+          "sizeM": [
+            1.2,
+            1.6
+          ],
+          "cols": 2
+        }
+      },
+      "west": {
+        "x": -9.0,
+        "y": [
+          -6.0,
+          13.5
+        ],
+        "material": "anthracite",
+        "punchedWindows": {
+          "sizeM": [
+            1.2,
+            1.6
+          ],
+          "cols": 2
+        }
+      }
+    }
+  },
+  "terracesAndPergolas": {
+    "terrace6": {
+      "zFloor": 19.25,
+      "strips": [
+        {
+          "side": "N",
+          "yMin": 11.0,
+          "yMax": 13.5,
+          "xMin": 0.0,
+          "xMax": 34.2
+        },
+        {
+          "side": "S",
+          "yMin": 0.0,
+          "yMax": 1.6,
+          "xMin": 0.0,
+          "xMax": 34.2
+        }
+      ],
+      "balustrade": {
+        "glass": "tempered 10 mm, h 1.10, slim top rail anthracite"
+      }
+    },
+    "terrace7": {
+      "zFloor": 22.35,
+      "strips": [
+        {
+          "side": "N",
+          "yMin": 11.0,
+          "yMax": 13.5,
+          "xMin": 0.0,
+          "xMax": 34.2
+        },
+        {
+          "side": "S",
+          "yMin": 0.0,
+          "yMax": 1.6,
+          "xMin": 0.0,
+          "xMax": 34.2
+        }
+      ],
+      "balustrade": {
+        "glass": "tempered 10 mm, h 1.10, slim top rail anthracite"
+      }
+    },
+    "steelPergola6": {
+      "zMin": 19.25,
+      "zMax": 22.1,
+      "extent": {
+        "xMin": 5.7,
+        "xMax": 28.5
+      },
+      "strips": "both terrace strips",
+      "structure": {
+        "columnsM": [
+          0.12,
+          0.12
+        ],
+        "columnSpacingM": 2.85,
+        "mainBeamDepthM": 0.3,
+        "beamSpacingM": 5.7,
+        "raftersM": [
+          0.05,
+          0.2
+        ],
+        "rafterSpacingM": 0.45
+      },
+      "material": "steel anthracite"
+    },
+    "steelPergola7": {
+      "zMin": 22.35,
+      "zMax": 25.2,
+      "extent": {
+        "xMin": 5.7,
+        "xMax": 28.5
+      },
+      "strips": "both terrace strips",
+      "structure": {
+        "columnsM": [
+          0.12,
+          0.12
+        ],
+        "columnSpacingM": 2.85,
+        "mainBeamDepthM": 0.3,
+        "beamSpacingM": 5.7,
+        "raftersM": [
+          0.05,
+          0.2
+        ],
+        "rafterSpacingM": 0.45
+      },
+      "material": "steel anthracite"
+    },
+    "woodPergolaRamp": {
+      "location": "courtyard, over garage ramp",
+      "xMin": -9.0,
+      "xMax": -3.0,
+      "yMin": 16.0,
+      "yMax": 26.0,
+      "zTop": 3.8,
+      "slats": {
+        "sectionM": [
+          0.05,
+          0.15
+        ],
+        "spacingM": 0.3
+      },
+      "material": "oak on steel frame"
+    }
+  },
+  "courtyard": {
+    "podium": {
+      "zTop": 1.2,
+      "xMin": -9.0,
+      "xMax": 34.2,
+      "yMin": 13.5,
+      "yMax": 29.0
+    },
+    "paving": {
+      "tilesM": [
+        0.6,
+        0.4
+      ],
+      "runningBond": true,
+      "material": "concrete paver, light grey-beige"
+    },
+    "furniture": [
+      "oak benches h0.45 slatted",
+      "bollard lights h1.10 anthracite + warm emissive slot",
+      "tree pits 2.0×2.0 lawn",
+      "frameless glass balustrade h1.10 at podium edge"
+    ]
+  },
+  "materials": [
+    {
+      "id": "travertin_panel",
+      "use": "facade panels PR–5, terrace fascias",
+      "hexBase": "#D9C8AA",
+      "hexJoint": "#B4A183",
+      "roughness": 0.75,
+      "metallic": 0.0,
+      "panelM": [
+        1.4,
+        0.7
+      ],
+      "jointGapM": 0.012,
+      "jointDepthM": 0.01,
+      "note": "warm beige, subtle shadow-gap joints (gallery-aura-eksterijer.jpg)"
+    },
+    {
+      "id": "anthracite_plaster",
+      "use": "PR walls, setback floors 6–7 walls, terrace soffits",
+      "hexBase": "#3A3B3D",
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    {
+      "id": "anthracite_alucobond",
+      "use": "west wing cladding",
+      "hexBase": "#333537",
+      "roughness": 0.45,
+      "metallic": 0.55
+    },
+    {
+      "id": "oak_slats",
+      "use": "loggia screens, vertical accent bands, ramp pergola, benches",
+      "hexBase": "#B9895B",
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "sectionM": [
+        0.05,
+        0.07
+      ],
+      "spacingM": 0.1
+    },
+    {
+      "id": "anthracite_alu_frames",
+      "use": "window frames, shutter boxes, balustrade top rail, steel pergola",
+      "hexBase": "#2E3033",
+      "roughness": 0.5,
+      "metallic": 0.3
+    },
+    {
+      "id": "window_glass",
+      "use": "type A/B glazing, PR storefront",
+      "hexBase": "#9FB4BC",
+      "transmission": 0.9,
+      "roughness": 0.05,
+      "metallic": 0.0,
+      "interior": "warm emissive backing for renders (#FFD9A0, strength 2–4)"
+    },
+    {
+      "id": "balustrade_glass",
+      "use": "loggia + terrace + podium balustrades",
+      "hexBase": "#EAF2EF",
+      "transmission": 1.0,
+      "roughness": 0.0,
+      "metallic": 0.0
+    },
+    {
+      "id": "courtyard_paver",
+      "use": "podium paving",
+      "hexBase": "#C9C4BA",
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    {
+      "id": "bollard_emissive",
+      "use": "bollard light slots",
+      "hexBase": "#FFD9A0",
+      "emissionStrength": 5.0
+    }
+  ],
+  "units": [
+    {
+      "id": "A-101",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 1.0,
+      "areaM2": 34.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        1,
+        1
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 2.85,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-102",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        2,
+        2
+      ],
+      "bbox": {
+        "xMin": 2.85,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-103",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-104",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-105",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-106",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-107",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SE",
+      "facade": "both",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-108",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-109",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        10,
+        10
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 28.5,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-110",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "NE",
+      "facade": "both",
+      "baySpan": [
+        11,
+        11
+      ],
+      "bbox": {
+        "xMin": 28.5,
+        "xMax": 31.35,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-111",
+      "type": "apartment",
+      "floor": 1,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "E",
+      "facade": "both",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 4.0,
+        "zMax": 7.05
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 4.0
+      }
+    },
+    {
+      "id": "A-201",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 1.0,
+      "areaM2": 34.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        1,
+        1
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 2.85,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-202",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        2,
+        2
+      ],
+      "bbox": {
+        "xMin": 2.85,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-203",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-204",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-205",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-206",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-207",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SE",
+      "facade": "both",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-208",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-209",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        10,
+        10
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 28.5,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-210",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "NE",
+      "facade": "both",
+      "baySpan": [
+        11,
+        11
+      ],
+      "bbox": {
+        "xMin": 28.5,
+        "xMax": 31.35,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-211",
+      "type": "apartment",
+      "floor": 2,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "E",
+      "facade": "both",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 7.05,
+        "zMax": 10.1
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 7.05
+      }
+    },
+    {
+      "id": "A-301",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 1.0,
+      "areaM2": 34.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        1,
+        1
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 2.85,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-302",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        2,
+        2
+      ],
+      "bbox": {
+        "xMin": 2.85,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-303",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-304",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-305",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-306",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-307",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SE",
+      "facade": "both",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-308",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-309",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        10,
+        10
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 28.5,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-310",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "NE",
+      "facade": "both",
+      "baySpan": [
+        11,
+        11
+      ],
+      "bbox": {
+        "xMin": 28.5,
+        "xMax": 31.35,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-311",
+      "type": "apartment",
+      "floor": 3,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "E",
+      "facade": "both",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 10.1,
+        "zMax": 13.15
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 10.1
+      }
+    },
+    {
+      "id": "A-401",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 1.0,
+      "areaM2": 34.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        1,
+        1
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 2.85,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-402",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        2,
+        2
+      ],
+      "bbox": {
+        "xMin": 2.85,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-403",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-404",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-405",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-406",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-407",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SE",
+      "facade": "both",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-408",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-409",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        10,
+        10
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 28.5,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-410",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "NE",
+      "facade": "both",
+      "baySpan": [
+        11,
+        11
+      ],
+      "bbox": {
+        "xMin": 28.5,
+        "xMax": 31.35,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-411",
+      "type": "apartment",
+      "floor": 4,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "E",
+      "facade": "both",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 13.15,
+        "zMax": 16.2
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 13.15
+      }
+    },
+    {
+      "id": "A-501",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 1.0,
+      "areaM2": 34.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        1,
+        1
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 2.85,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-502",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SW",
+      "facade": "both",
+      "baySpan": [
+        2,
+        2
+      ],
+      "bbox": {
+        "xMin": 2.85,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-503",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-504",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-505",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-506",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "S",
+      "facade": "both",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-507",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 2.0,
+      "areaM2": 52.0,
+      "orientation": "SE",
+      "facade": "both",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "S",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-508",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-509",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 3.0,
+      "areaM2": 68.0,
+      "orientation": "N",
+      "facade": "both",
+      "baySpan": [
+        10,
+        10
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 28.5,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-510",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "NE",
+      "facade": "both",
+      "baySpan": [
+        11,
+        11
+      ],
+      "bbox": {
+        "xMin": 28.5,
+        "xMax": 31.35,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-511",
+      "type": "apartment",
+      "floor": 5,
+      "structure": 4.0,
+      "areaM2": 86.0,
+      "orientation": "E",
+      "facade": "both",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 0.0,
+        "yMax": 13.5,
+        "zMin": 16.2,
+        "zMax": 19.25
+      },
+      "loggia": {
+        "side": "N",
+        "depthM": 1.3,
+        "zFloor": 16.2
+      }
+    },
+    {
+      "id": "A-601",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 3.0,
+      "areaM2": 85.0,
+      "orientation": "NW",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        1,
+        2
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 5.7,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-602",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 2.0,
+      "areaM2": 65.0,
+      "orientation": "S",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        3,
+        3
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 8.55,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-603",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 3.0,
+      "areaM2": 85.0,
+      "orientation": "S",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        4,
+        4
+      ],
+      "bbox": {
+        "xMin": 8.55,
+        "xMax": 11.4,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-604",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 3.0,
+      "areaM2": 85.0,
+      "orientation": "S",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-605",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 4.0,
+      "areaM2": 107.5,
+      "orientation": "N",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-606",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 2.0,
+      "areaM2": 65.0,
+      "orientation": "SE",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        8,
+        8
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 22.8,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-607",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 3.0,
+      "areaM2": 85.0,
+      "orientation": "N",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-608",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 4.0,
+      "areaM2": 107.5,
+      "orientation": "NE",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        10,
+        11
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 31.35,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-609",
+      "type": "apartment",
+      "floor": 6,
+      "structure": 4.0,
+      "areaM2": 107.5,
+      "orientation": "E",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 19.25,
+        "zMax": 22.35
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 19.25
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 19.25
+        }
+      }
+    },
+    {
+      "id": "A-701",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 4.0,
+      "areaM2": 129.0,
+      "orientation": "W",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        1,
+        2
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 5.7,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-702",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 3.0,
+      "areaM2": 102.0,
+      "orientation": "SW",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        3,
+        4
+      ],
+      "bbox": {
+        "xMin": 5.7,
+        "xMax": 11.4,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-703",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 3.0,
+      "areaM2": 102.0,
+      "orientation": "S",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-704",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 4.0,
+      "areaM2": 129.0,
+      "orientation": "NW",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        6,
+        6
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 17.1,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-705",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 3.0,
+      "areaM2": 102.0,
+      "orientation": "N",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        8,
+        9
+      ],
+      "bbox": {
+        "xMin": 19.95,
+        "xMax": 25.65,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-706",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 4.0,
+      "areaM2": 129.0,
+      "orientation": "NE",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        10,
+        11
+      ],
+      "bbox": {
+        "xMin": 25.65,
+        "xMax": 31.35,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    },
+    {
+      "id": "A-707",
+      "type": "apartment",
+      "floor": 7,
+      "structure": 4.0,
+      "areaM2": 129.0,
+      "orientation": "E",
+      "facade": "courtyard+street(terrace)",
+      "baySpan": [
+        12,
+        12
+      ],
+      "bbox": {
+        "xMin": 31.35,
+        "xMax": 34.2,
+        "yMin": 1.6,
+        "yMax": 13.5,
+        "zMin": 22.35,
+        "zMax": 25.55
+      },
+      "terrace": {
+        "N": {
+          "depthM": 2.5,
+          "zFloor": 22.35
+        },
+        "S": {
+          "depthM": 1.6,
+          "zFloor": 22.35
+        }
+      }
+    }
+  ],
+  "commercial": [
+    {
+      "id": "L-01",
+      "type": "commercial",
+      "floor": 0,
+      "areaM2": 210.0,
+      "orientation": "S",
+      "baySpan": [
+        1,
+        2
+      ],
+      "bbox": {
+        "xMin": 0.0,
+        "xMax": 5.7,
+        "yMin": 0.0,
+        "yMax": 6.5,
+        "zMin": 0.0,
+        "zMax": 3.8
+      }
+    },
+    {
+      "id": "L-02",
+      "type": "commercial",
+      "floor": 0,
+      "areaM2": 95.0,
+      "orientation": "SE",
+      "baySpan": [
+        9,
+        9
+      ],
+      "bbox": {
+        "xMin": 22.8,
+        "xMax": 25.65,
+        "yMin": 0.0,
+        "yMax": 6.5,
+        "zMin": 0.0,
+        "zMax": 3.8
+      }
+    },
+    {
+      "id": "L-03",
+      "type": "commercial",
+      "floor": 0,
+      "areaM2": 77.5,
+      "orientation": "S",
+      "baySpan": [
+        5,
+        5
+      ],
+      "bbox": {
+        "xMin": 11.4,
+        "xMax": 14.25,
+        "yMin": 0.0,
+        "yMax": 6.5,
+        "zMin": 0.0,
+        "zMax": 3.8
+      }
+    },
+    {
+      "id": "L-04",
+      "type": "commercial",
+      "floor": 0,
+      "areaM2": 607.0,
+      "orientation": "N",
+      "baySpan": [
+        6,
+        8
+      ],
+      "bbox": {
+        "xMin": 14.25,
+        "xMax": 25.65,
+        "yMin": 4.5,
+        "yMax": 13.5,
+        "zMin": 0.0,
+        "zMax": 3.8
+      }
+    }
+  ],
+  "idScheme": {
+    "apartment": "A-<floor><nn> (A-101…A-707)",
+    "commercial": "L-01…L-04"
+  },
+  "distribution": {
+    "floors1to5": 11,
+    "floor6": 9,
+    "floor7": 7,
+    "total": 71
+  }
+}
